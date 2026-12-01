@@ -61,7 +61,7 @@ export const InvestorPortal = () => {
   if (destination !== "investor") return <Navigate to={destination === "video" ? "/investor/videos" : destination === "project" ? "/investor/project" : user ? "/investor/welcome" : "/?login=1"} replace />;
 
   return <>
-    <EFFrame src="/ef-assets/site/investor/index.html" title="energyforward · investor portal" />
+    <EFFrame src="/ef-assets/series-a/index.html" title="EnergyForward · Investor portal" />
     <PortalDrawer />
     <div style={{ position: "fixed", bottom: 16, left: "50%", transform: "translateX(-50%)", zIndex: 90, background: "rgba(10,42,46,0.92)", border: "1px solid rgba(232,177,74,0.5)", borderRadius: 999, padding: "10px 22px", boxShadow: "0 8px 24px rgba(0,0,0,0.35)", maxWidth: "calc(100vw - 24px)" }}>
       <PortalNav current="home" />

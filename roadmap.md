@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Replace the Investor portal pitch page with the uploaded Series A page (story, images, both 3D tours); in-page Drive data room and owner review tools removed, Documents stay on the portal page. Static page checked on screen; signed-in view unverified; publication pending.
+
 - [x] Use one generic portal URL with per-account credentials/expiry; remove orphaned portal recipients and fully clean permanent account deletion. Nine sample-data tests and simulated desktop/phone credential checks passed; services deployed, no real emails sent or real accounts deleted.
 
 - [x] Restore public homepage section tabs without changing portal menus; desktop/phone checks verified section scrolling, active tabs and return to Home, with no page overflow. Preview only.
