@@ -1,6 +1,8 @@
 import { notifyActivity } from "@/lib/notifyActivity";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePortalUser as useAuth } from "@/components/admin/UserPreviewBoundary";
 import { isUserPreview, previewUrl } from "@/lib/admin-preview";
@@ -118,6 +120,9 @@ function parseSpreadsheet(buf: ArrayBuffer): Promise<SheetResult> {
 
 /** Documents (Data Room) page: viewer full width, folders in the shared slide-out menu. */
 export function InvestorDocuments() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedProfile = searchParams.get("profile") ?? undefined;
+  const selectedFolder = searchParams.get("folder") ?? undefined;
   const { user } = useAuth();
   const access = usePortalAccess();
   const activeProfile = useRef<string | null>(null);
@@ -243,7 +248,8 @@ export function InvestorDocuments() {
       <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
       <aside style={{ width: "30%", minWidth: 220, borderRight: "1px solid rgba(238,234,226,0.12)", overflowY: "auto", padding: "12px 10px" }}>
         <div style={{ ...label, color: amber, fontSize: 10, padding: "0 0 8px 6px" }}>Document repository</div>
-        <DocsTree key={access.revision} onOpenFile={openFile} activeFileId={activeFileId} onFiles={preloadDocs} />
+        {(selectedProfile || selectedFolder) && <Button variant="ghost" size="sm" onClick={() => setSearchParams({})}><ArrowLeft />All folders</Button>}
+        <DocsTree key={`${access.revision}:${selectedProfile ?? ""}:${selectedFolder ?? ""}`} initialProfileId={selectedProfile} initialFolderId={selectedFolder} onOpenFile={openFile} activeFileId={activeFileId} onFiles={preloadDocs} />
       </aside>
       <main style={{ flex: 1, minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column" }}>
         {error && <div style={{ padding: 16, fontSize: 13, color: "#f4b5a3" }}>{error}</div>}

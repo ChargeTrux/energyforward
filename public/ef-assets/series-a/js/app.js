@@ -431,12 +431,7 @@
 
   /* ---------- protected materials: supplied by the signed-in portal around this page ---------- */
   function portal() { try { return (window.parent !== window && window.parent.EF_PORTAL) || null; } catch (e) { return null; } }
-  var TOUR_KINDS = [
-    { id: "network", re: /network/i, kicker: "The whole network", poster: "film-solar-hub-aerial-hd" },
-    { id: "semi-fleet", re: /semi|truck/i, prefer: /50/, kicker: "Ports and heavy trucking", poster: "film-fleet-semi-yard-dusk-hd" },
-    { id: "bus-fleet", re: /bus/i, prefer: /100/, kicker: "Public fleets", poster: "film-bus-charging-la-dusk" },
-    { id: "rideshare-av", re: /rideshare|(^|[^a-z])av([^a-z]|$)/i, kicker: "Rideshare and autonomous", poster: "film-rideshare-yard-night" }
-  ];
+  var catalog = window.EFPortalCatalog;
   function tidy(name) { return String(name || "").replace(/_/g, " ").replace(/\s+/g, " ").trim(); }
   function brief(text) { var x = String(text || "").split(/\n/)[0].trim(); return x.length > 190 ? x.slice(0, 187).replace(/\s+\S*$/, "") + "..." : x; }
   function docKind(f) {
@@ -454,26 +449,19 @@
     M = M || {};
     var A = state.animations || (state.animations = {});
     state.tours = {};
-    A.items = (M.tours || []).map(function (p, i) {
-      var title = tidy(p.name), kind = TOUR_KINDS.filter(function (k) { return k.re.test(title); })[0];
-      var x = { id: "tour-" + (i + 1), pageId: p.id, file: "portal", title: title, kind: kind ? kind.id : "", kicker: kind ? kind.kicker : "3D tour",
-        poster: kind ? kind.poster : "film-la-night-highway", summary: brief(p.description), badges: ["Concept rendering", "Illustrative"] };
+    A.items = catalog.selectTours(M.tours).map(function (p) {
+      var x = { id: p.id, pageId: p.pageId, file: "portal", title: p.title, kind: p.id, kicker: p.kicker,
+        poster: p.poster, summary: brief(p.description), badges: ["Concept rendering", "Illustrative"] };
       state.tours[x.id] = x; return x;
-    });
-    /* chapters name a kind of tour ("semi-fleet"); point each at the matching shared tour this person was given */
-    TOUR_KINDS.forEach(function (k) {
-      var of = A.items.filter(function (x) { return x.kind === k.id; });
-      var best = (k.prefer && of.filter(function (x) { return k.prefer.test(x.title); })[0]) || of[0];
-      if (best) state.tours[k.id] = best;
     });
     state.videoList = (M.videos || []).map(function (v) { return { id: v.id, title: tidy(v.name), summary: brief(v.description) }; });
     var R = state.dataroom || (state.dataroom = {});
-    R.sections = (M.rooms || []).filter(function (r) { return (r.files || []).length; }).map(function (r, i) {
-      return { n: String(i + 1).padStart(2, "0"), title: tidy(r.name), summary: brief(r.description), open: "/investor/documents",
+    R.sections = catalog.roomSections(M.rooms).map(function (r, i) {
+      return { n: String(i + 1).padStart(2, "0"), title: tidy(r.name), summary: brief(r.description), open: catalog.folderPath(r.profileId, r.folderId),
         docs: r.files.map(function (f, j) {
           var folder = f.mimeType === "application/vnd.google-apps.folder";
           return { n: (i + 1) + "." + (j + 1), title: tidy(f.name), kind: docKind(f),
-            open: folder ? "/investor/documents" : "/investor/documents?profile=" + encodeURIComponent(r.id) + "&file=" + encodeURIComponent(f.id) + "&name=" + encodeURIComponent(f.name) + "&mime=" + encodeURIComponent(f.mimeType || "") };
+            open: folder ? catalog.folderPath(r.profileId, f.id) : "/investor/documents?profile=" + encodeURIComponent(r.profileId) + "&file=" + encodeURIComponent(f.id) + "&name=" + encodeURIComponent(f.name) + "&mime=" + encodeURIComponent(f.mimeType || "") };
         }) };
     });
     state.areas = ["story"].concat((state.config.areas || []).filter(function (a) {
@@ -570,6 +558,7 @@
   function renderAnimations(id) {
     var A = state.animations, host = $("#view-animations");
     var items = A.items || [], playable = items.filter(function (x) { return x.file; }), cur = playable.filter(function (x) { return x.id === id; })[0] || playable[0];
+    if (!cur) return;
     var same = state.anim === cur.id && host.firstChild;
     state.anim = cur.id;
     if (same) return;

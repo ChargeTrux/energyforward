@@ -2,10 +2,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { previewUrl } from "@/lib/admin-preview";
 
 /** Protected materials shown inside the Investor portal page; loaded only through the authenticated functions. */
+type PortalDocument = { id: string; name: string; mimeType: string; children?: PortalDocument[] };
 export type PortalMaterials = {
   tours: { id: string; name: string; description: string }[];
   videos: { id: string; name: string; description: string }[];
-  rooms: { id: string; name: string; description: string; files: { id: string; name: string; mimeType: string }[] }[];
+  rooms: { id: string; name: string; description: string; files: PortalDocument[] }[];
 };
 
 const base = `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/functions/v1`;
@@ -39,8 +40,13 @@ export async function loadPortalMaterials(access: { project: boolean; videos: bo
   ]);
   const rooms = await Promise.all(items((profiles as Row).profiles).map(async (p) => {
     const body = await call("investor-drive", `?${new URLSearchParams({ action: "list", profile_id: p.id })}`).catch(() => ({}));
-    const files = (Array.isArray((body as Row).files) ? ((body as Row).files as Row[]) : [])
+    const files: PortalDocument[] = (Array.isArray((body as Row).files) ? ((body as Row).files as Row[]) : [])
       .map((f) => ({ id: text(f.id), name: text(f.name), mimeType: text(f.mimeType) })).filter((f) => f.id);
+    await Promise.all(files.filter((f) => f.mimeType === "application/vnd.google-apps.folder").map(async (folder) => {
+      const children = await call("investor-drive", `?${new URLSearchParams({ action: "list", profile_id: p.id, folder_id: folder.id })}`).catch(() => ({}));
+      folder.children = (Array.isArray((children as Row).files) ? ((children as Row).files as Row[]) : [])
+        .map((f) => ({ id: text(f.id), name: text(f.name), mimeType: text(f.mimeType) })).filter((f) => f.id);
+    }));
     return { ...p, files };
   }));
   return { tours: items((pages as Row).pages), videos: items((videos as Row).videos), rooms };

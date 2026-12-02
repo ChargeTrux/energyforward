@@ -40,7 +40,7 @@ async function listFolder(profileId: string, folderId?: string): Promise<Node[]>
  */
 const treeCache: { tree: Record<string, Node[]>; expanded: Set<string>; ready: boolean } = { tree: {}, expanded: new Set(), ready: false };
 
-export function DocsTree({ onOpenFile, activeFileId, onFiles }: { onOpenFile?: (profileId: string, f: DocFile) => void; activeFileId?: string | null; onFiles?: (files: Node[]) => void }) {
+export function DocsTree({ onOpenFile, activeFileId, onFiles, initialProfileId, initialFolderId }: { onOpenFile?: (profileId: string, f: DocFile) => void; activeFileId?: string | null; onFiles?: (files: Node[]) => void; initialProfileId?: string; initialFolderId?: string }) {
   const navigate = useNavigate();
   const [tree, setTree] = useState<Record<string, Node[]>>({});
   const [expanded, setExpanded] = useState<Set<string>>(treeCache.expanded);
@@ -56,7 +56,8 @@ export function DocsTree({ onOpenFile, activeFileId, onFiles }: { onOpenFile?: (
       const res = await callFn("", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "profiles" }) });
       const body = await res.json().catch(() => ({}));
       const profiles: { id: string }[] = body.profiles ?? [];
-      const lists = await Promise.all(profiles.map((p) => listFolder(p.id)));
+      const selected = initialProfileId ? profiles.filter((p) => p.id === initialProfileId) : profiles;
+      const lists = await Promise.all(selected.map((p) => listFolder(p.id, initialFolderId)));
       if (cancelled) return;
       const known: Record<string, Node[]> = { root: lists.flat() };
       setTree(known);
@@ -74,7 +75,7 @@ export function DocsTree({ onOpenFile, activeFileId, onFiles }: { onOpenFile?: (
       }
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [initialProfileId, initialFolderId]);
 
   const load = useCallback(async (n: Node) => {
     setLoadingKeys((s) => new Set(s).add(n.key));
