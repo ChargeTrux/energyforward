@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { PortalDrawer } from "@/components/PortalDrawer";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { fetchPage } from "@/pages/ProjectRun";
@@ -46,11 +46,19 @@ export function EFFrame({ src, title }: { src: string; title: string }) {
 
 export const LandingStealth = () => <EFFrame src="/ef-assets/site/index.html" title="energyforward · in stealth" />;
 export const CustomerPortal = () => <EFFrame src="/ef-assets/site/customer/index.html" title="energyforward · customer portal" />;
+const PORTAL_PAGE = "/ef-assets/series-a";
+const PORTAL_PAGE_FILES = [
+  `${PORTAL_PAGE}/index.html`,
+  `${PORTAL_PAGE}/css/site.css?v=18`,
+  `${PORTAL_PAGE}/css/viz.css?v=16`,
+  `${PORTAL_PAGE}/js/data.js?v=18`,
+  `${PORTAL_PAGE}/js/app.js?v=19`,
+  `${PORTAL_PAGE}/assets/img/film-la-night-highway.webp`,
+];
+
 export const InvestorPortal = () => {
   const { user, loading } = useAuth();
   const access = usePortalAccess();
-  const [destination, setDestination] = useState<"investor" | "video" | "project" | "home" | null>(null);
-  const [hasProject, setHasProject] = useState(false);
   const navigate = useNavigate();
   const materials = useRef<{ key: string; load: Promise<PortalMaterials> } | null>(null);
   const userId = user?.id;
@@ -84,20 +92,21 @@ export const InvestorPortal = () => {
     return () => { delete (window as unknown as { EF_PORTAL?: typeof bridge }).EF_PORTAL; };
   }, [userId, ready, revision, investor, project, videos, documents, navigate]);
 
+  // Fetch the page's own files while sign-in and access are still being checked, so the frame opens from the browser cache.
   useEffect(() => {
-    if (loading) return;
-    if (!user) { setDestination("home"); return; }
-    supabase.from("user_roles").select("role").eq("user_id", user.id)
-      .then(({ data }) => {
-        const roles = new Set((data ?? []).map((row) => row.role as string));
-        setHasProject(roles.has("admin") || roles.has("project"));
-        setDestination(roles.has("admin") || roles.has("investor") ? "investor" : roles.has("video") ? "video" : roles.has("project") ? "project" : "home");
-      });
-  }, [user, loading]);
+    const links = PORTAL_PAGE_FILES.map((href) => {
+      const link = document.createElement("link");
+      link.rel = "prefetch";
+      link.href = href;
+      document.head.appendChild(link);
+      return link;
+    });
+    return () => links.forEach((link) => link.remove());
+  }, []);
 
-  if (loading || destination === null || (user && !access.ready)) return <div className="min-h-screen grid place-items-center">Loading…</div>;
-  if (user && !access.investor) return <Navigate to="/investor/welcome" replace />;
-  if (destination !== "investor") return <Navigate to={destination === "video" ? "/investor/videos" : destination === "project" ? "/investor/project" : user ? "/investor/welcome" : "/?login=1"} replace />;
+  if (loading || (user && !access.ready)) return <div className="min-h-screen grid place-items-center">Loading…</div>;
+  if (!user) return <Navigate to="/?login=1" replace />;
+  if (!access.investor) return <Navigate to="/investor/welcome" replace />;
 
   return <>
     <EFFrame key={access.revision} src="/ef-assets/series-a/index.html" title="EnergyForward · Investor portal" />

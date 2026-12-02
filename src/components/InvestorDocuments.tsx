@@ -62,11 +62,12 @@ function fetchBlob(profileId: string, f: { id: string; name: string; mimeType: s
   return p;
 }
 
-/** Quietly download small PDFs/HTML ahead of time so clicking them opens instantly. */
+/** Quietly download small documents and spreadsheets ahead of time so clicking them opens instantly. */
 export function preloadDocs(items: { profileId: string; id: string; name: string; mimeType: string; size?: string | number }[]) {
-  const queue = items
-    .filter((f) => !isSheetFile(f) && f.mimeType !== "application/vnd.google-apps.folder")
-    .filter((f) => /pdf|html|google-apps\.(document|presentation)/i.test(f.mimeType) || /\.(pdf|html?)$/i.test(f.name))
+  const files = items.filter((f) => f.mimeType !== "application/vnd.google-apps.folder");
+  if (files.some(isSheetFile)) sheetWorker();
+  const queue = files
+    .filter((f) => isSheetFile(f) || /pdf|html|google-apps\.(document|presentation)/i.test(f.mimeType) || /\.(pdf|html?)$/i.test(f.name))
     .filter((f) => !f.size || Number(f.size) <= 8 * 1048576)
     .filter((f) => !blobCache.has(f.id) && !inflight.has(f.id))
     .slice(0, 20);
@@ -74,7 +75,13 @@ export function preloadDocs(items: { profileId: string; id: string; name: string
   const next = (): Promise<void> | undefined => {
     const f = queue[i++];
     if (!f) return;
-    return fetchBlob(f.profileId, f).catch(() => undefined).then(() => next());
+    return fetchBlob(f.profileId, f)
+      .then((blob) => {
+        // Spreadsheets are also read ahead, one at a time, so a click shows them straight away.
+        if (isSheetFile(f)) backgroundParse = backgroundParse.then(() => readSheet(f.id, blob)).then(() => undefined, () => undefined);
+      })
+      .catch(() => undefined)
+      .then(() => next());
   };
   for (let k = 0; k < 3; k++) void next();
 }
@@ -95,27 +102,65 @@ type SheetResult = {
   maxCols: number;
 };
 
+const UNREADABLE = "This spreadsheet could not be read. Try saving it again as .xlsx.";
+// Spreadsheets already read this visit (memory only); cleared with the document cache when access changes.
+const sheetCache = new Map<string, SheetResult>();
+const sheetReading = new Map<string, Promise<SheetResult>>();
+let backgroundParse: Promise<void> = Promise.resolve();
+let worker: Worker | null = null;
+let jobId = 0;
+const jobs = new Map<number, { resolve: (r: SheetResult) => void; reject: (e: Error) => void; timer: number }>();
+
+function dropWorker(message: string) {
+  worker?.terminate();
+  worker = null;
+  for (const job of jobs.values()) { window.clearTimeout(job.timer); job.reject(new Error(message)); }
+  jobs.clear();
+}
+
+/** The spreadsheet reader starts once and stays ready, instead of starting again for every file. */
+function sheetWorker() {
+  if (worker) return worker;
+  const w = new Worker(new URL("../workers/xlsxPreview.worker.ts", import.meta.url), { type: "module" });
+  w.onmessage = (e) => {
+    const job = jobs.get(e.data?.id);
+    if (!job) return;
+    jobs.delete(e.data.id);
+    window.clearTimeout(job.timer);
+    if (e.data.ok) job.resolve(e.data as SheetResult);
+    else job.reject(new Error(UNREADABLE));
+  };
+  w.onerror = () => dropWorker(UNREADABLE);
+  w.postMessage(null);
+  worker = w;
+  return w;
+}
+
 /** Parse spreadsheets off the main thread with a hard timeout so the page never freezes. */
 function parseSpreadsheet(buf: ArrayBuffer): Promise<SheetResult> {
   return new Promise((resolve, reject) => {
-    const w = new Worker(new URL("../workers/xlsxPreview.worker.ts", import.meta.url), { type: "module" });
-    const t = window.setTimeout(() => {
-      w.terminate();
-      reject(new Error("This spreadsheet is too large to preview. Please ask us for a PDF version or a smaller extract."));
+    const id = ++jobId;
+    const timer = window.setTimeout(() => {
+      if (jobs.has(id)) dropWorker("This spreadsheet is too large to preview. Please ask us for a PDF version or a smaller extract.");
     }, 90_000);
-    w.onmessage = (e) => {
-      window.clearTimeout(t);
-      w.terminate();
-      if (e.data?.ok) resolve(e.data as SheetResult);
-      else reject(new Error("This spreadsheet could not be read. Try saving it again as .xlsx."));
-    };
-    w.onerror = () => {
-      window.clearTimeout(t);
-      w.terminate();
-      reject(new Error("This spreadsheet could not be read. Try saving it again as .xlsx."));
-    };
-    w.postMessage(buf, [buf]);
+    jobs.set(id, { resolve, reject, timer });
+    sheetWorker().postMessage({ id, buf }, [buf]);
   });
+}
+
+/** Reads a spreadsheet once per visit; a second request for the same file shares the first result. */
+function readSheet(fileId: string, blob: Blob): Promise<SheetResult> {
+  const done = sheetCache.get(fileId);
+  if (done) return Promise.resolve(done);
+  const running = sheetReading.get(fileId);
+  if (running) return running;
+  const p = blob.arrayBuffer().then(parseSpreadsheet).then((r) => {
+    sheetCache.set(fileId, r);
+    if (sheetCache.size > 8) sheetCache.delete(sheetCache.keys().next().value as string);
+    return r;
+  }).finally(() => sheetReading.delete(fileId));
+  sheetReading.set(fileId, p);
+  return p;
 }
 
 /** Documents (Data Room) page: viewer full width, folders in the shared slide-out menu. */
@@ -177,7 +222,7 @@ export function InvestorDocuments() {
       if (/spreadsheet|ms-excel|text\/csv/i.test(mime + " " + f.mimeType) || /\.(xlsx|xlsm|xls|csv)$/i.test(f.name)) {
         // Excel files open read-only in the viewer; nothing is saved to the computer.
         if (run === openSeq.current) setProgress("Opening spreadsheet…");
-        const parsed = await parseSpreadsheet(await blob.arrayBuffer());
+        const parsed = await readSheet(f.id, blob);
         if (run !== openSeq.current) return;
         setSheetIdx(0);
         setSheets(parsed);
@@ -198,6 +243,7 @@ export function InvestorDocuments() {
     ++openSeq.current;
     revoke();
     blobCache.clear();
+    sheetCache.clear();
     setPreview(null); setHtmlDoc(null); setSheets(null); setMax(false);
     setActiveFileId(null); setLoading(false); setProgress(null);
   }, [revoke]);

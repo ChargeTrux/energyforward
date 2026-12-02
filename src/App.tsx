@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -8,7 +8,6 @@ import { Header } from "@/components/Header";
 import { LoginModal } from "@/components/LoginModal";
 import { Home } from "@/pages/Home";
 import { LandingStealth, CustomerPortal, InvestorPortal, ContactPage } from "@/pages/ef/EFFrame";
-import AdminDashboard from "@/pages/AdminDashboard";
 import ResetPassword from "@/pages/ResetPassword";
 import ProjectRun from "./pages/ProjectRun";
 import PortalWelcome from "./pages/PortalWelcome";
@@ -24,6 +23,9 @@ import { UserPreviewBoundary } from "@/components/admin/UserPreviewBoundary";
 import { fetchDirectLinks } from "@/components/PortalNav";
 import { exitUserPreview, isUserPreview } from "@/lib/admin-preview";
 import { portalHomePath } from "@/lib/portal-home";
+
+// Only administrators need the admin page, so everyone else never downloads it.
+const AdminDashboard = lazy(() => import("@/pages/AdminDashboard"));
 
 const queryClient = new QueryClient();
 
@@ -225,7 +227,7 @@ function AppContent() {
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/home-v1" element={<Home />} />
         <Route path="/signout" element={<SignOutRoute onLogout={handleLogout} />} />
-        {session && <Route path="/admin" element={<AdminDashboard />} />}
+        {session && <Route path="/admin" element={<Suspense fallback={<div className="min-h-screen grid place-items-center">Loading…</div>}><AdminDashboard /></Suspense>} />}
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/share/:slug" element={<SharePage />} />
         <Route path="/enter/:slug" element={<PortalEntryPage />} />

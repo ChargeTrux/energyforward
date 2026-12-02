@@ -6,9 +6,12 @@ import * as XLSX from "xlsx";
 const MAX_ROWS = 1500;
 const MAX_COLS = 60;
 
-self.onmessage = (e: MessageEvent<ArrayBuffer>) => {
+// One long-lived worker serves every spreadsheet: an empty message only warms it up, jobs carry an id.
+self.onmessage = (e: MessageEvent<{ id: number; buf: ArrayBuffer } | null>) => {
+  if (!e.data) return;
+  const { id, buf } = e.data;
   try {
-    const wb = XLSX.read(e.data, {
+    const wb = XLSX.read(buf, {
       type: "array",
       dense: true,
       sheetRows: MAX_ROWS,
@@ -39,8 +42,8 @@ self.onmessage = (e: MessageEvent<ArrayBuffer>) => {
       const html = ws["!ref"] ? XLSX.utils.sheet_to_html(ws, { header: "", footer: "" }) : "<p>This sheet is empty.</p>";
       return { name, html, truncated, totalRows, totalCols };
     });
-    (self as unknown as Worker).postMessage({ ok: true, sheets, maxRows: MAX_ROWS, maxCols: MAX_COLS });
+    (self as unknown as Worker).postMessage({ id, ok: true, sheets, maxRows: MAX_ROWS, maxCols: MAX_COLS });
   } catch (err) {
-    (self as unknown as Worker).postMessage({ ok: false, error: err instanceof Error ? err.message : String(err) });
+    (self as unknown as Worker).postMessage({ id, ok: false, error: err instanceof Error ? err.message : String(err) });
   }
 };
