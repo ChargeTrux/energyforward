@@ -451,7 +451,7 @@
     state.tours = {};
     A.items = catalog.selectTours(M.tours).map(function (p) {
       var x = { id: p.id, pageId: p.pageId, file: "portal", title: p.title, kind: p.id, kicker: p.kicker,
-        poster: p.poster, summary: brief(p.description), badges: ["Concept rendering", "Illustrative"] };
+        poster: p.poster, summary: p.description, badges: ["Concept rendering", "Illustrative"] };
       state.tours[x.id] = x; return x;
     });
     state.videoList = (M.videos || []).map(function (v) { return { id: v.id, title: tidy(v.name), summary: brief(v.description) }; });

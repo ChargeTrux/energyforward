@@ -14,7 +14,7 @@
         return kind.re.test(name) && (!kind.count || kind.count.test(name));
       }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name)) || String(a.id).localeCompare(String(b.id)); });
       var page = matches[0];
-      return page ? Object.assign({}, kind, { pageId: page.id, description: page.description }) : null;
+      return page ? Object.assign({}, kind, { pageId: page.id, title: page.name, description: page.description || "" }) : null;
     }).filter(Boolean);
   }
   function folderPath(profile, folder) {
