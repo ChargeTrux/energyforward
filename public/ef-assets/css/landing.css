@@ -12,7 +12,24 @@
   --pearl-dim: rgba(238, 234, 226, 0.78);
   --pearl-faint: rgba(238, 234, 226, 0.45);
   --hair: rgba(238, 234, 226, 0.10);
+  --surface-rgb: 10, 42, 46;
+  --grid-line: rgba(238, 234, 226, 0.30);
   --gutter: clamp(24px, 5vw, 64px);
+}
+
+/* The public homepage matches the investor deck; other pages keep their palette. */
+:root:has(.section-nav) {
+  --teal: #0B1526;
+  --teal-2: #0B1D3A;
+  --teal-3: #07101E;
+  --amber: #E7AA45;
+  --amber-2: #F2BC5F;
+  --pearl: #F2F2F2;
+  --pearl-dim: #B8C4D6;
+  --pearl-faint: #8FA3BF;
+  --hair: rgba(143, 163, 191, 0.22);
+  --surface-rgb: 11, 21, 38;
+  --grid-line: rgba(143, 163, 191, 0.30);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -40,7 +57,7 @@ a { color: inherit; text-decoration: none; }
   display: flex; justify-content: space-between; align-items: center;
   padding: 22px var(--gutter);
   z-index: 50;
-  background: linear-gradient(to bottom, rgba(10,42,46,0.55), transparent);
+  background: linear-gradient(to bottom, rgba(var(--surface-rgb),0.55), transparent);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
 }
@@ -119,16 +136,16 @@ section[id] { scroll-margin-top: 120px; }
 .bg-veil {
   position: absolute; inset: 0; z-index: 1;
   background:
-    linear-gradient(180deg, rgba(10,42,46,0.55) 0%, rgba(10,42,46,0.78) 70%, rgba(10,42,46,1) 100%),
-    radial-gradient(ellipse at 30% 50%, rgba(10,42,46,0.20) 0%, rgba(10,42,46,0.60) 100%);
+    linear-gradient(180deg, rgba(var(--surface-rgb),0.55) 0%, rgba(var(--surface-rgb),0.78) 70%, var(--teal) 100%),
+    radial-gradient(ellipse at 30% 50%, rgba(var(--surface-rgb),0.20) 0%, rgba(var(--surface-rgb),0.60) 100%);
 }
 .bg-grid {
   position: absolute; inset: 0; z-index: 2;
   pointer-events: none;
   opacity: 0.12;
   background-image:
-    linear-gradient(to right, rgba(238,234,226,0.30) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(238,234,226,0.30) 1px, transparent 1px);
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
   background-size: 80px 80px;
   mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
 }
