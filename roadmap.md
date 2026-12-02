@@ -101,3 +101,4 @@
 - [x] Fixed invisible "Suspend access" button (outline variant fought the orange rule; now ghost + orange, verified computed style).
 - [x] Suspending a user now turns off their direct share links (by account or recipient email); restore does not re-enable them.
 - [x] 3C Documents tree: folders collapsed by default, bold folder rows with tinted background and "folder" tag, larger bordered expand arrows, indent guides.
+- [x] Excel files in Documents open read-only in the portal viewer instead of downloading (build OK; signed-in check unavailable). Awaiting answer: portal viewer vs Google Drive link.

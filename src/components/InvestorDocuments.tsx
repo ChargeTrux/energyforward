@@ -134,7 +134,6 @@ export function InvestorDocuments() {
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [dlName, setDlName] = useState<string | null>(null);
   const [sheets, setSheets] = useState<SheetResult | null>(null);
   const [sheetIdx, setSheetIdx] = useState(0);
   const openSeq = useRef(0);
@@ -160,25 +159,6 @@ export function InvestorDocuments() {
     if (user && !isUserPreview) { notifyActivity("document", f.id, f.name); void supabase.from("content_views").insert({ user_id: user.id, content_type: "document", item_id: f.id, item_name: f.name }); }
     setLoading(true);
     try {
-      const qs = new URLSearchParams({ action: "file", profile_id: profileId, file_id: f.id });
-      // Excel: hand off to the browser's own downloader immediately (shows its native progress).
-      if (isSheetFile(f) && !isUserPreview) {
-        qs.set("mode", "ticket");
-        const tr = await callFn(`?${qs}`);
-        const tb = await tr.json().catch(() => ({}));
-        if (run !== openSeq.current) return;
-        if (!tr.ok || !tb.ticket) { setError(tb.error ?? "Could not download this file."); return; }
-        const a = document.createElement("a");
-        a.href = `${FN_URL}?${new URLSearchParams({ action: "download", t: tb.ticket })}`;
-        a.rel = "noopener";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setNotice(`${f.name} is downloading — check your browser's downloads.`);
-        setDlName(f.name);
-        window.setTimeout(() => setDlName((n) => (n === f.name ? null : n)), 7000);
-        return;
-      }
       const blob = await fetchBlob(profileId, f, (mb) => {
         if (run === openSeq.current) setProgress(`Downloading… ${mb.toFixed(1)} MB`);
       });
@@ -190,16 +170,13 @@ export function InvestorDocuments() {
         return;
       }
       if (/spreadsheet|ms-excel|text\/csv/i.test(mime + " " + f.mimeType) || /\.(xlsx|xlsm|xls|csv)$/i.test(f.name)) {
-        // Excel files download instead of opening in the viewer.
-        const u = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = u;
-        a.download = /\.(xlsx|xlsm|xls|csv)$/i.test(f.name) ? f.name : `${f.name}.xlsx`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        window.setTimeout(() => URL.revokeObjectURL(u), 60_000);
-        setNotice(`${f.name} downloaded.`);
+        // Excel files open read-only in the viewer; nothing is saved to the computer.
+        if (run === openSeq.current) setProgress("Opening spreadsheet…");
+        const parsed = await parseSpreadsheet(await blob.arrayBuffer());
+        if (run !== openSeq.current) return;
+        setSheetIdx(0);
+        setSheets(parsed);
+        setPreview({ name: f.name, url: "", mime: "text/html" });
         return;
       }
       const u = URL.createObjectURL(blob);
@@ -257,20 +234,6 @@ export function InvestorDocuments() {
         </Link>
         <PortalNav current="documents" />
       </header>
-
-      {dlName && (
-        <div role="status" aria-live="polite" onClick={() => setDlName(null)} style={{ position: "fixed", inset: 0, zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(var(--ef-surface-rgb),0.55)" }}>
-          <div style={{ background: teal, border: `1px solid ${amber}`, borderRadius: 16, padding: "28px 32px", maxWidth: 420, textAlign: "center", boxShadow: "0 12px 40px rgba(0,0,0,0.45)" }}>
-            <div style={{ width: 36, height: 36, margin: "0 auto 14px", border: `3px solid rgba(232,177,74,0.25)`, borderTopColor: amber, borderRadius: "50%", animation: "efspin 0.9s linear infinite" }} />
-            <style>{"@keyframes efspin{to{transform:rotate(360deg)}}"}</style>
-            <div style={{ fontFamily: "'Cabinet Grotesk', Arial, sans-serif", fontSize: 20, fontWeight: 600, marginBottom: 8 }}>Downloading Excel file</div>
-            <div style={{ fontSize: 14, opacity: 0.85, lineHeight: 1.5, wordBreak: "break-word" }}>
-              <strong style={{ color: amber }}>{dlName}</strong> is being downloaded to your computer. Check your browser's downloads to open it.
-            </div>
-            <button type="button" onClick={() => setDlName(null)} style={{ marginTop: 18, background: amber, color: teal, border: "none", borderRadius: 999, padding: "8px 20px", fontWeight: 700, cursor: "pointer" }}>OK</button>
-          </div>
-        </div>
-      )}
 
       <div style={{ padding: "16px clamp(16px,4vw,56px)", borderBottom: "1px solid rgba(238,234,226,0.12)" }}>
         <h1 style={{ fontFamily: "'Cabinet Grotesk', Arial, sans-serif", fontWeight: 500, fontSize: 22, margin: "0 0 4px", color: pearl }}>Documents (Data Room)</h1>
