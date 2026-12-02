@@ -47,11 +47,11 @@
     --admin-field-border: 211 28% 52%;
     --admin-field-placeholder: 215 15% 43%;
     --admin-choice-background: 0 0% 100%;
-    --admin-choice-selected: 158 55% 93%;
-    --admin-choice-border: 158 65% 27%;
+    --admin-choice-selected: 208 80% 93%;
+    --admin-choice-border: 211 75% 35%;
     --admin-choice-mark: 0 0% 100%;
-    --admin-page-background: 160 45% 95%;
-    --admin-muted-surface: 160 35% 92%;
+    --admin-page-background: 208 100% 97%;
+    --admin-muted-surface: 208 70% 93%;
     --admin-disabled-field: 215 15% 91%;
 
     /* EnergyForward Color Palette */
@@ -136,11 +136,11 @@
     --admin-field-border: 211 28% 55%;
     --admin-field-placeholder: 215 20% 72%;
     --admin-choice-background: 220 30% 18%;
-    --admin-choice-selected: 158 35% 19%;
-    --admin-choice-border: 158 57% 60%;
+    --admin-choice-selected: 211 35% 19%;
+    --admin-choice-border: 211 80% 70%;
     --admin-choice-mark: 220 50% 8%;
-    --admin-page-background: 160 25% 9%;
-    --admin-muted-surface: 160 22% 15%;
+    --admin-page-background: 211 25% 9%;
+    --admin-muted-surface: 211 22% 15%;
     --admin-disabled-field: 215 12% 20%;
     /* Dark mode maintains the same energy theme with darker tones */
     --background: 220 50% 8%;
