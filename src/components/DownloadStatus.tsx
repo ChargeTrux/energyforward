@@ -1,10 +1,21 @@
+import { useEffect, useRef } from "react";
 import { CircleAlert } from "lucide-react";
+import { shouldAutoCloseDownload } from "@/lib/download-progress";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import "./DownloadStatus.css";
 
 export type DownloadStatusValue = { name: string; phase: "downloading" | "started" | "error"; detail?: string; percent?: number | null };
 
 export function DownloadStatus({ status, onClose }: { status: DownloadStatusValue | null; onClose: () => void }) {
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; }, [onClose]);
+  const completed = shouldAutoCloseDownload(status?.phase);
+  useEffect(() => {
+    if (!completed) return;
+    // Briefly show 100% before dismissing; errors remain available to read.
+    const timer = window.setTimeout(() => closeRef.current(), 600);
+    return () => window.clearTimeout(timer);
+  }, [completed, status?.name]);
   const percent = status?.phase === "started" ? 100 : status?.percent;
   const determinate = typeof percent === "number";
   return (

@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Automatically close the Excel download pop-up after briefly showing 100% at browser handoff; keep incomplete transfers and errors open. Preview only.
+
 - [x] Make the Excel download notification compact with centered text and a smaller circle retaining the percentage in its center; preview only.
 
 - [x] Add circular Excel transfer progress with real percentages when file size is known, indeterminate preparation otherwise, and 100% at browser handoff; automatic downloads preserved. Eight tests and sample download checks passed on computer and phone; real-account verification unavailable, preview only.

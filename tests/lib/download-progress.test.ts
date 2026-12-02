@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { readDownload, type TransferProgress } from "../../src/lib/download-progress";
+import { readDownload, shouldAutoCloseDownload, type TransferProgress } from "../../src/lib/download-progress";
 
 function response(headers: Record<string, string> = {}) {
   return new Response(new ReadableStream({ start(controller) {
@@ -10,6 +10,12 @@ function response(headers: Record<string, string> = {}) {
 }
 
 describe("Excel transfer progress", () => {
+  test("auto-closes after completion but keeps loading and errors open", () => {
+    expect(shouldAutoCloseDownload("started")).toBe(true);
+    expect(shouldAutoCloseDownload("downloading")).toBe(false);
+    expect(shouldAutoCloseDownload("error")).toBe(false);
+    expect(shouldAutoCloseDownload(undefined)).toBe(false);
+  });
   test("reports real percentages and completes at 100", async () => {
     const updates: TransferProgress[] = [];
     const blob = await readDownload(response({ "Content-Length": "100" }), p => updates.push(p));

@@ -1,5 +1,10 @@
 export type TransferProgress = { received: number; percent: number | null };
 
+/** Close only after the completed file has been handed to the browser. */
+export function shouldAutoCloseDownload(phase: "downloading" | "started" | "error" | undefined): boolean {
+  return phase === "started";
+}
+
 /** Percentages describe transfer into the page, not the browser's disk-save process. */
 export async function readDownload(response: Response, onProgress?: (progress: TransferProgress) => void, size?: string | number): Promise<Blob> {
   const headerSize = response.headers.get("Content-Encoding") ? 0 : Number(response.headers.get("Content-Length"));
