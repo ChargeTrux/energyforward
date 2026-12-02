@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { previewUrl } from "@/lib/admin-preview";
+import { preloadDocs } from "@/lib/document-cache";
 
 /** Protected materials shown inside the Investor portal page; loaded only through the authenticated functions. */
 type PortalDocument = { id: string; name: string; mimeType: string; children?: PortalDocument[] };
@@ -52,5 +53,11 @@ export async function loadPortalMaterials(access: { project: boolean; videos: bo
     }));
     return { ...p, files };
   }));
-  return { tours: items((pages as Row).pages), videos: items((videos as Row).videos), rooms };
+  const materials = { tours: items((pages as Row).pages), videos: items((videos as Row).videos), rooms };
+  // The story is already visible while these small spreadsheets prepare in the background.
+  preloadDocs(rooms.flatMap((room) => [
+    ...room.files.filter((f) => f.mimeType !== "application/vnd.google-apps.folder"),
+    ...room.files.flatMap((f) => f.children ?? []),
+  ].map((f) => ({ ...f, profileId: room.id }))), { spreadsheetsOnly: true, limit: 8 });
+  return materials;
 }

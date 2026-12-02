@@ -751,11 +751,12 @@
     /* tours, videos and documents come only from the signed-in portal; opened on its own, this page has none */
     var P = portal();
     if (!P) return Promise.resolve();
-    var got = Promise.resolve().then(function () { return P.materials(); }).then(function (M) {
+    // The public story never waits for Drive: show it now, then add only this person's materials when ready.
+    void Promise.resolve().then(function () { return P.materials(); }).then(function (M) {
       applyPortal(M);
       if (state.routed) { buildAreas(); route(true); }
     }, function () {});
-    return Promise.race([got, new Promise(function (res) { setTimeout(res, 6000); })]);
+    return Promise.resolve();
   }
 
   /* ---------- events ---------- */

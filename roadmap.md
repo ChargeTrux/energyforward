@@ -4,7 +4,7 @@
 
 - [x] Show only the four requested Investor animations and repair Data room folder navigation, preserving each person's access. Six regression tests and sample-material computer/phone checks passed; distinct folder requests verified. Real signed-in checks unavailable with external authentication; preview only.
 - [x] Investor portal page: 3D tours, videos and data room now come only from the protected shared folders per person's grants; no open-in-new-tab or public tour files linked. Checked with a real shared-folder tour and sample lists; signed-in check unavailable; preview only.
-- [x] Keep the two uploaded tour copies stored; spreadsheets open read-only inside the portal, with no Google Drive links.
+- [x] Keep the two uploaded tour copies stored; no Google Drive links are exposed in the Investor portal.
 
 - [x] Restore the light-blue/white admin view, constrain sections to 1120px and remove spaced-out lettering while preserving distinct section colors and access. Sample layouts and input/selection interactions passed on iPhone and two computer sizes with no overflow; preview only, real signed-in admin checks unavailable with external authentication.
 
@@ -104,4 +104,4 @@
 - [x] Fixed invisible "Suspend access" button (outline variant fought the orange rule; now ghost + orange, verified computed style).
 - [x] Suspending a user now turns off their direct share links (by account or recipient email); restore does not re-enable them.
 - [x] 3C Documents tree: folders collapsed by default, bold folder rows with tinted background and "folder" tag, larger bordered expand arrows, indent guides.
-- [x] Excel files in Documents open read-only in the portal viewer instead of downloading (build OK; signed-in check unavailable). User confirmed inside the portal.
+- [x] Show the Investor story before shared-folder requests finish; preload small Excel files and automatically download Excel on the first click with immediate progress, including direct shared links and admin user preview, while PDFs stay in the viewer. Twelve tests passed; desktop/touch browser checks downloaded valid Excel files and rendered the story in 0.34 seconds with materials unresolved. Real-account verification remains unavailable; preview only.

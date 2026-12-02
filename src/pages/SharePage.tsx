@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { PortalNav } from "@/components/PortalNav";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
+import { downloadBlob, isSpreadsheet, spreadsheetFilename } from "@/lib/document-download";
 
 const teal = "var(--ef-teal)";
 const amber = "var(--ef-amber)";
@@ -68,8 +69,11 @@ export default function SharePage() {
         : hdr;
       const blob = await r.blob();
       if (cancelled) return;
+      if (isSpreadsheet({ name: open.name, mimeType: `${type} ${blob.type}` })) {
+        downloadBlob(blob, spreadsheetFilename(open.name));
+      }
       url = URL.createObjectURL(new Blob([blob], { type: type || blob.type }));
-      setBlobType(type);
+      setBlobType(type || blob.type);
       setBlobUrl(url);
     }).catch((e) => { if (!cancelled) setError(e.message); }).finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; if (url) URL.revokeObjectURL(url); };
@@ -96,7 +100,8 @@ export default function SharePage() {
       .finally(() => setBusy(false));
   }, [autoTried, open, info, sessionEmail, slug]);
 
-  const viewable = blobType.startsWith("text/html") || blobType.includes("pdf") || blobType.startsWith("image/") || blobType.startsWith("text/");
+  const spreadsheet = open?.type === "document" && isSpreadsheet({ name: open.name, mimeType: blobType });
+  const viewable = !spreadsheet && (blobType.startsWith("text/html") || blobType.includes("pdf") || blobType.startsWith("image/") || blobType.startsWith("text/"));
 
   return (
     <div style={{ minHeight: "100vh", background: teal, color: pearl, fontFamily: "'General Sans', Arial, sans-serif", display: "flex", flexDirection: "column" }}>
@@ -156,7 +161,9 @@ export default function SharePage() {
               <video src={contentUrl(open.ticket)} controls autoPlay playsInline controlsList="nodownload"
                 style={{ width: "100%", maxHeight: "75vh", background: "#000", borderRadius: 10 }} />
             ) : loading ? (
-              <p style={{ textAlign: "center", opacity: 0.8 }}>Loading…</p>
+              <p style={{ textAlign: "center", opacity: 0.8 }}>{isSpreadsheet({ name: open.name, mimeType: "" }) ? "Downloading…" : "Loading…"}</p>
+            ) : blobUrl && spreadsheet ? (
+              <p style={{ textAlign: "center" }}>Download started. <a href={blobUrl} download={spreadsheetFilename(open.name)} style={{ color: amber, fontWeight: 700 }}>Download again</a></p>
             ) : blobUrl && viewable ? (
               <iframe title={open.name} src={blobUrl} sandbox={blobType.startsWith("text/html") ? "allow-scripts allow-pointer-lock" : undefined}
                 style={{ width: "100%", flex: 1, minHeight: "75vh", border: "none", borderRadius: 10, background: "#fff" }} />

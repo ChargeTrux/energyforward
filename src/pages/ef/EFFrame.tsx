@@ -52,7 +52,7 @@ const PORTAL_PAGE_FILES = [
   `${PORTAL_PAGE}/css/site.css?v=18`,
   `${PORTAL_PAGE}/css/viz.css?v=16`,
   `${PORTAL_PAGE}/js/data.js?v=18`,
-  `${PORTAL_PAGE}/js/app.js?v=19`,
+  `${PORTAL_PAGE}/js/app.js?v=20`,
   `${PORTAL_PAGE}/assets/img/film-la-night-highway.webp`,
 ];
 
@@ -96,7 +96,11 @@ export const InvestorPortal = () => {
   useEffect(() => {
     const links = PORTAL_PAGE_FILES.map((href) => {
       const link = document.createElement("link");
-      link.rel = "prefetch";
+      const path = href.split("?")[0];
+      link.rel = path.endsWith(".html") ? "prefetch" : "preload";
+      if (path.endsWith(".css")) link.as = "style";
+      else if (path.endsWith(".js")) link.as = "script";
+      else if (/\.(webp|png|jpe?g)$/.test(path)) link.as = "image";
       link.href = href;
       document.head.appendChild(link);
       return link;

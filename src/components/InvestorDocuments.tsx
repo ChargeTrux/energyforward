@@ -3,10 +3,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Download } from "lucide-react";
-import { deliverSpreadsheet, downloadBlob, isSpreadsheet, spreadsheetFilename } from "@/lib/document-download";
+import { downloadBlob, isSpreadsheet, spreadsheetFilename } from "@/lib/document-download";
+import { checkDocumentAccess, clearDocumentCache, fetchBlob, preloadDocs } from "@/lib/document-cache";
 import { supabase } from "@/integrations/supabase/client";
 import { usePortalUser as useAuth } from "@/components/admin/UserPreviewBoundary";
-import { isUserPreview, previewUrl } from "@/lib/admin-preview";
+import { isUserPreview } from "@/lib/admin-preview";
 import { PortalNav, usePortalAccess } from "@/components/PortalNav";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { ZoomFrame } from "@/components/ZoomFrame";
@@ -15,82 +16,6 @@ import { DocsTree, type DocFile } from "@/components/DocsTree";
 const teal = "var(--ef-teal)";
 const amber = "var(--ef-amber)";
 const pearl = "var(--ef-pearl)";
-const FN_URL = `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/functions/v1/investor-drive`;
-// Files already opened this visit reopen instantly (kept in memory only, cleared on sign-out/reload).
-const blobCache = new Map<string, Blob>();
-// In-flight downloads, shared between background preloading and clicks (no duplicate requests).
-const inflight = new Map<string, Promise<Blob>>();
-const isSheetFile = isSpreadsheet;
-
-function fetchBlob(profileId: string, f: { id: string; name: string; mimeType: string }, onProgress?: (mb: number) => void): Promise<Blob> {
-  const hit = blobCache.get(f.id);
-  if (hit) return callFn(`?${new URLSearchParams({ action: "file", mode: "check", profile_id: profileId, file_id: f.id })}`).then((res) => {
-    if (!res.ok) { blobCache.delete(f.id); throw new Error("This document is no longer available."); }
-    return hit;
-  });
-  const running = inflight.get(f.id);
-  if (running) return running;
-  const p = (async () => {
-    const qs = new URLSearchParams({ action: "file", profile_id: profileId, file_id: f.id, mime: f.mimeType });
-    const res = await callFn(`?${qs}`);
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      throw new Error(body.error ?? "Could not open this document.");
-    }
-    const type = res.headers.get("Content-Type") ?? "";
-    const reader = res.body?.getReader();
-    let blob: Blob;
-    if (reader) {
-      const chunks: Uint8Array[] = [];
-      let got = 0;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        chunks.push(value);
-        got += value.length;
-        onProgress?.(got / 1048576);
-      }
-      blob = new Blob(chunks as BlobPart[], { type });
-    } else blob = await res.blob();
-    if (blob.size < 15 * 1048576) {
-      blobCache.set(f.id, blob);
-      if (blobCache.size > 24) blobCache.delete(blobCache.keys().next().value as string);
-    }
-    return blob;
-  })().finally(() => inflight.delete(f.id));
-  inflight.set(f.id, p);
-  return p;
-}
-
-/** Quietly download small documents and spreadsheets ahead of time so clicking them opens instantly. */
-export function preloadDocs(items: { profileId: string; id: string; name: string; mimeType: string; size?: string | number }[]) {
-  const files = items.filter((f) => f.mimeType !== "application/vnd.google-apps.folder");
-  const queue = files
-    .filter((f) => isSheetFile(f) || /pdf|html|google-apps\.(document|presentation)/i.test(f.mimeType) || /\.(pdf|html?)$/i.test(f.name))
-    .filter((f) => !f.size || Number(f.size) <= 8 * 1048576)
-    .filter((f) => !blobCache.has(f.id) && !inflight.has(f.id))
-    .slice(0, 20);
-  let i = 0;
-  const next = (): Promise<void> | undefined => {
-    const f = queue[i++];
-    if (!f) return;
-    return fetchBlob(f.profileId, f)
-      .then(() => undefined)
-      .catch(() => undefined)
-      .then(() => next());
-  };
-  for (let k = 0; k < 3; k++) void next();
-}
-
-async function callFn(path: string) {
-  const { data } = await supabase.auth.getSession();
-  return fetch(previewUrl(`${FN_URL}${path}`), {
-    headers: {
-      Authorization: `Bearer ${data.session?.access_token ?? ""}`,
-      apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string,
-    },
-  });
-}
 
 /** Documents (Data Room) page: viewer full width, folders in the shared slide-out menu. */
 export function InvestorDocuments() {
@@ -125,20 +50,22 @@ export function InvestorDocuments() {
 
   const openFile = useCallback(async (profileId: string, f: DocFile) => {
     const run = ++openSeq.current;
+    const spreadsheet = isSpreadsheet(f);
+    const filename = spreadsheet ? spreadsheetFilename(f.name) : f.name;
     activeProfile.current = profileId;
     setActiveFileId(f.id);
     setHtmlDoc(null);
     setPreview(null);
     setDownload(null);
     setError(null);
-    setProgress(null);
+    setProgress(spreadsheet ? `Downloading ${filename}…` : null);
     setNotice(null);
     revoke();
     if (user && !isUserPreview) { notifyActivity("document", f.id, f.name); void supabase.from("content_views").insert({ user_id: user.id, content_type: "document", item_id: f.id, item_name: f.name }); }
     setLoading(true);
     try {
       const blob = await fetchBlob(profileId, f, (mb) => {
-        if (run === openSeq.current) setProgress(`Downloading… ${mb.toFixed(1)} MB`);
+        if (run === openSeq.current) setProgress(`${spreadsheet ? "Downloading" : "Opening"} ${filename}… ${mb.toFixed(1)} MB`);
       });
       if (run !== openSeq.current) return;
       const mime = blob.type || f.mimeType;
@@ -147,20 +74,20 @@ export function InvestorDocuments() {
         setPreview({ name: f.name, url: "", mime: "text/html" });
         return;
       }
-      if (isSpreadsheet({ name: f.name, mimeType: `${mime} ${f.mimeType}` })) {
-        const name = spreadsheetFilename(f.name);
-        setDownload({ blob, name });
-        if (!matchMedia("(pointer: coarse)").matches) {
-          downloadBlob(blob, name);
-          setNotice(name);
-        } else setNotice(name);
+      if (spreadsheet) {
+        setDownload({ blob, name: filename });
+        downloadBlob(blob, filename);
+        setNotice(`Download started: ${filename}`);
         return;
       }
       const u = URL.createObjectURL(blob);
       urlRef.current = u;
       setPreview({ name: f.name, url: u, mime });
     } catch (e) {
-      if (run === openSeq.current) setError(e instanceof Error && e.message ? e.message : "Could not open this document.");
+      if (run === openSeq.current) {
+        setNotice(null);
+        setError(e instanceof Error && e.message ? e.message : "Could not open this document.");
+      }
     } finally {
       if (run === openSeq.current) { setLoading(false); setProgress(null); }
     }
@@ -169,16 +96,22 @@ export function InvestorDocuments() {
   const clearViewer = useCallback(() => {
     ++openSeq.current;
     revoke();
-    blobCache.clear();
+    clearDocumentCache();
     setPreview(null); setHtmlDoc(null); setDownload(null); setMax(false);
-    setActiveFileId(null); setLoading(false); setProgress(null);
+    setActiveFileId(null); setLoading(false); setProgress(null); setNotice(null);
   }, [revoke]);
   useLiveRefresh(async () => {
     if (!activeProfile.current || !activeFileId) return;
-    const res = await callFn(`?${new URLSearchParams({ action: "file", mode: "check", profile_id: activeProfile.current, file_id: activeFileId })}`).catch(() => null);
+    const res = await checkDocumentAccess(activeProfile.current, activeFileId).catch(() => null);
     if (res && !res.ok && res.status < 500) { clearViewer(); setError("This document is no longer available. Your access may have changed."); }
   }, Boolean(user && activeFileId));
-  useEffect(() => { clearViewer(); }, [access.revision, clearViewer]);
+  const lastRevision = useRef(access.revision);
+  useEffect(() => {
+    // Keep portal-preloaded files on first render; a real access revision still clears everything.
+    if (lastRevision.current === access.revision) return;
+    lastRevision.current = access.revision;
+    clearViewer();
+  }, [access.revision, clearViewer]);
 
   useEffect(() => {
     const p = initial.current;
@@ -247,7 +180,7 @@ export function InvestorDocuments() {
         ) : (
           <div style={{ margin: "auto", textAlign: "center", maxWidth: 440, padding: 24 }}>
             <div style={{ ...label, color: amber, marginBottom: 8 }}>{loading ? (progress ?? "Opening…") : notice ?? "View only"}</div>
-            {download && <Button variant="secondary" onClick={() => void deliverSpreadsheet(download.blob, download.name).catch(() => setError("Could not save this file. Please try again."))}><Download size={16} />Download Excel</Button>}
+            {download && <Button variant="secondary" onClick={() => downloadBlob(download.blob, download.name)}><Download size={16} />Download again</Button>}
 
           </div>
         )}

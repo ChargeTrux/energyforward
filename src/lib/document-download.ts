@@ -6,6 +6,18 @@ export function spreadsheetFilename(name: string) {
   return /\.(xlsx|xlsm|xls|csv)$/i.test(name) ? name : `${name}.xlsx`;
 }
 
+type PreloadDoc = { name: string; mimeType: string; size?: string | number };
+
+/** Small, viewer/download-ready files to prepare ahead; spreadsheets always go before other documents. */
+export function documentsToPreload<T extends PreloadDoc>(items: T[], options: { spreadsheetsOnly?: boolean; limit?: number } = {}): T[] {
+  return items
+    .filter((f) => f.mimeType !== "application/vnd.google-apps.folder")
+    .filter((f) => isSpreadsheet(f) || (!options.spreadsheetsOnly && (/pdf|html|google-apps\.(document|presentation)/i.test(f.mimeType) || /\.(pdf|html?)$/i.test(f.name))))
+    .filter((f) => !f.size || Number(f.size) <= 8 * 1048576)
+    .sort((a, b) => Number(isSpreadsheet(b)) - Number(isSpreadsheet(a)))
+    .slice(0, options.limit ?? 20);
+}
+
 export function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -15,13 +27,4 @@ export function downloadBlob(blob: Blob, filename: string) {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
-}
-
-export async function deliverSpreadsheet(blob: Blob, filename: string) {
-  const file = new File([blob], filename, { type: blob.type });
-  if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: filename }); return; }
-    catch (error) { if ((error as DOMException).name === "AbortError") return; }
-  }
-  downloadBlob(blob, filename);
 }
