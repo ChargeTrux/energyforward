@@ -10,6 +10,7 @@ import { usePortalUser as useAuth } from "@/components/admin/UserPreviewBoundary
 import { isUserPreview } from "@/lib/admin-preview";
 import { supabase } from "@/integrations/supabase/client";
 import { usePortalAccess, PortalNav } from "@/components/PortalNav";
+import "./InvestorPortalMenu.css";
 
 export function EFFrame({ src, title }: { src: string; title: string }) {
   useEffect(() => {
@@ -101,8 +102,8 @@ export const InvestorPortal = () => {
   return <>
     <EFFrame key={access.revision} src="/ef-assets/series-a/index.html" title="EnergyForward · Investor portal" />
     <PortalDrawer />
-    <div style={{ position: "fixed", bottom: 16, left: "50%", transform: "translateX(-50%)", zIndex: 90, background: "rgba(var(--ef-surface-rgb),0.92)", border: "1px solid rgba(232,177,74,0.5)", borderRadius: 999, padding: "10px 22px", boxShadow: "0 8px 24px rgba(0,0,0,0.35)", maxWidth: "calc(100vw - 24px)" }}>
-      <PortalNav current="home" />
+    <div className="investor-bottom-menu">
+      <PortalNav current="home" singleRow />
     </div>
   </>;
 };

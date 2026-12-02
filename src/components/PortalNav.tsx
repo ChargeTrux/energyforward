@@ -92,7 +92,7 @@ const pearl = "var(--ef-pearl)";
 const amber = "var(--ef-amber)";
 const link = { color: pearl, opacity: 0.75, textDecoration: "none" };
 
-export function PortalNav({ current }: { current: Current }) {
+export function PortalNav({ current, singleRow = false }: { current: Current; singleRow?: boolean }) {
   const a = usePortalAccess();
   // A section tab shows when the section is granted, or when a direct link of that kind exists.
   const item = (key: Current, to: string, label: string, show: boolean, kind: "project" | "video" | "document") => {
@@ -103,7 +103,7 @@ export function PortalNav({ current }: { current: Current }) {
       : <Link key={key} to={target} style={link}>{label}</Link>;
   };
   return (
-    <nav style={{ display: "flex", gap: 28, fontFamily: "'JetBrains Mono', ui-monospace, monospace", fontSize: 11, letterSpacing: "0.18em", textTransform: "uppercase", alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end", marginLeft: "auto" }}>
+    <nav style={{ display: "flex", gap: singleRow ? 20 : 28, fontFamily: singleRow ? "Arial, Helvetica, sans-serif" : "'JetBrains Mono', ui-monospace, monospace", fontSize: singleRow ? 12 : 11, letterSpacing: singleRow ? 0 : "0.18em", textTransform: "uppercase", alignItems: "center", flexWrap: singleRow ? "nowrap" : "wrap", justifyContent: singleRow ? "center" : "flex-end", marginLeft: "auto", width: singleRow ? "max-content" : undefined }}>
       {a.investor || !(a.project || a.videos || a.documents || a.links.length)
         ? <a href="/?public=1" style={link}>Home</a>
         : current === "home" ? <span style={{ color: amber }}>Home</span> : <Link to="/investor/welcome" style={link}>Home</Link>}

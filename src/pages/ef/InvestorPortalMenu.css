@@ -1,0 +1,29 @@
+.investor-bottom-menu {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+  padding: 12px 24px;
+  border: 1px solid color-mix(in srgb, var(--ef-amber) 50%, transparent);
+  border-radius: 999px;
+  background: rgba(var(--ef-surface-rgb), 0.96);
+  box-shadow: 0 8px 24px rgba(var(--ef-surface-rgb), 0.35);
+  overflow-x: auto;
+}
+
+.investor-bottom-menu nav > * {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .investor-bottom-menu {
+    padding: 10px 16px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    border-radius: 8px;
+  }
+}
