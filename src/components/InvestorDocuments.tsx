@@ -12,6 +12,7 @@ import { PortalNav, usePortalAccess } from "@/components/PortalNav";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { ZoomFrame } from "@/components/ZoomFrame";
 import { DocsTree, type DocFile } from "@/components/DocsTree";
+import { DownloadStatus, type DownloadStatusValue } from "@/components/DownloadStatus";
 
 const teal = "var(--ef-teal)";
 const amber = "var(--ef-amber)";
@@ -39,6 +40,7 @@ export function InvestorDocuments() {
   const [progress, setProgress] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [download, setDownload] = useState<{ blob: Blob; name: string } | null>(null);
+  const [downloadStatus, setDownloadStatus] = useState<DownloadStatusValue | null>(null);
   const openSeq = useRef(0);
   const urlRef = useRef<string | null>(null);
   const initial = useRef(new URLSearchParams(window.location.search));
@@ -60,12 +62,14 @@ export function InvestorDocuments() {
     setError(null);
     setProgress(spreadsheet ? `Downloading ${filename}…` : null);
     setNotice(null);
+    setDownloadStatus(spreadsheet ? { name: filename, phase: "downloading" } : null);
     revoke();
     if (user && !isUserPreview) { notifyActivity("document", f.id, f.name); void supabase.from("content_views").insert({ user_id: user.id, content_type: "document", item_id: f.id, item_name: f.name }); }
     setLoading(true);
     try {
       const blob = await fetchBlob(profileId, f, (mb) => {
         if (run === openSeq.current) setProgress(`${spreadsheet ? "Downloading" : "Opening"} ${filename}… ${mb.toFixed(1)} MB`);
+        if (spreadsheet && run === openSeq.current) setDownloadStatus((status) => status ? { ...status, detail: `${mb.toFixed(1)} MB received` } : null);
       });
       if (run !== openSeq.current) return;
       const mime = blob.type || f.mimeType;
@@ -78,6 +82,7 @@ export function InvestorDocuments() {
         setDownload({ blob, name: filename });
         downloadBlob(blob, filename);
         setNotice(`Download started: ${filename}`);
+        setDownloadStatus((status) => status ? { name: filename, phase: "started" } : null);
         return;
       }
       const u = URL.createObjectURL(blob);
@@ -87,6 +92,7 @@ export function InvestorDocuments() {
       if (run === openSeq.current) {
         setNotice(null);
         setError(e instanceof Error && e.message ? e.message : "Could not open this document.");
+        if (spreadsheet) setDownloadStatus((status) => status ? { name: filename, phase: "error", detail: e instanceof Error ? e.message : "Please try again." } : null);
       }
     } finally {
       if (run === openSeq.current) { setLoading(false); setProgress(null); }
@@ -99,6 +105,7 @@ export function InvestorDocuments() {
     clearDocumentCache();
     setPreview(null); setHtmlDoc(null); setDownload(null); setMax(false);
     setActiveFileId(null); setLoading(false); setProgress(null); setNotice(null);
+    setDownloadStatus(null);
   }, [revoke]);
   useLiveRefresh(async () => {
     if (!activeProfile.current || !activeFileId) return;
@@ -125,6 +132,7 @@ export function InvestorDocuments() {
 
   return (
     <div onContextMenu={(e) => e.preventDefault()} style={{ height: "100vh", background: teal, color: pearl, fontFamily: "'General Sans', Arial, sans-serif", display: "flex", flexDirection: "column" }}>
+      <DownloadStatus status={downloadStatus} onClose={() => setDownloadStatus(null)} />
       <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "20px clamp(16px,4vw,56px)", borderBottom: "1px solid rgba(238,234,226,0.12)", flexWrap: "wrap", gap: 12 }}>
         <Link to="/" style={{ fontFamily: "'Cabinet Grotesk', Arial, sans-serif", fontWeight: 500, fontSize: 18, color: pearl, textDecoration: "none" }}>
           energyforward<span style={{ color: amber }}>.</span>

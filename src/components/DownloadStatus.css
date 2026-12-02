@@ -1,0 +1,14 @@
+.download-status-popup.download-status-popup {
+  width: calc(100% - 32px);
+  max-width: 440px;
+  border: 1px solid var(--ef-hair);
+  border-radius: 8px;
+  background: var(--ef-teal-2);
+  color: var(--ef-pearl);
+  font-family: Arial, Helvetica, sans-serif;
+  letter-spacing: 0;
+}
+.download-status-popup h2 { color: var(--ef-pearl); letter-spacing: 0; line-height: 1.4; }
+.download-status-popup p { color: var(--ef-pearl-dim); overflow-wrap: anywhere; }
+.download-status-popup .download-status-icon { color: var(--ef-amber); }
+.download-status-popup .download-status-detail { color: var(--ef-pearl); }

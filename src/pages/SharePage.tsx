@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { PortalNav } from "@/components/PortalNav";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { downloadBlob, isSpreadsheet, spreadsheetFilename } from "@/lib/document-download";
+import { DownloadStatus, type DownloadStatusValue } from "@/components/DownloadStatus";
 
 const teal = "var(--ef-teal)";
 const amber = "var(--ef-amber)";
@@ -25,6 +26,7 @@ export default function SharePage() {
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [blobType, setBlobType] = useState("");
   const [loading, setLoading] = useState(false);
+  const [downloadStatus, setDownloadStatus] = useState<DownloadStatusValue | null>(null);
   const [signedIn, setSignedIn] = useState(false);
   const [sessionEmail, setSessionEmail] = useState("");
   // Signed-in recipients: prefill their email so the link opens with one click.
@@ -58,6 +60,7 @@ export default function SharePage() {
     let url: string | null = null;
     let cancelled = false;
     setLoading(true);
+    setDownloadStatus(isSpreadsheet({ name: open.name, mimeType: "" }) ? { name: spreadsheetFilename(open.name), phase: "downloading" } : null);
     fetch(contentUrl(open.ticket)).then(async (r) => {
       if (!r.ok) { const b = await r.json().catch(() => ({})); throw new Error(b.error ?? "Could not open this item."); }
       // The server may relabel HTML as plain text, so trust the item type / file name too.
@@ -71,11 +74,12 @@ export default function SharePage() {
       if (cancelled) return;
       if (isSpreadsheet({ name: open.name, mimeType: `${type} ${blob.type}` })) {
         downloadBlob(blob, spreadsheetFilename(open.name));
+        setDownloadStatus((status) => status ? { name: spreadsheetFilename(open.name), phase: "started" } : null);
       }
       url = URL.createObjectURL(new Blob([blob], { type: type || blob.type }));
       setBlobType(type || blob.type);
       setBlobUrl(url);
-    }).catch((e) => { if (!cancelled) setError(e.message); }).finally(() => { if (!cancelled) setLoading(false); });
+    }).catch((e) => { if (!cancelled) { setError(e.message); setDownloadStatus((status) => status ? { ...status, phase: "error", detail: e.message } : null); } }).finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; if (url) URL.revokeObjectURL(url); };
   }, [open]);
 
@@ -105,6 +109,7 @@ export default function SharePage() {
 
   return (
     <div style={{ minHeight: "100vh", background: teal, color: pearl, fontFamily: "'General Sans', Arial, sans-serif", display: "flex", flexDirection: "column" }}>
+      <DownloadStatus status={downloadStatus} onClose={() => setDownloadStatus(null)} />
       <header style={{ padding: "20px clamp(16px,4vw,56px)", borderBottom: "1px solid rgba(238,234,226,0.12)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
         <span style={{ fontFamily: "'Cabinet Grotesk', Arial, sans-serif", fontWeight: 500, fontSize: 18 }}>
           energyforward<span style={{ color: amber }}>.</span>

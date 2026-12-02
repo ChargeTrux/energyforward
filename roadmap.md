@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Show a centered Excel download-status pop-up immediately, with preparation/received bytes, browser handoff, errors and a close control; preserve automatic downloads and PDF viewing. Preview only; real-account verification remains unavailable.
+
 - [x] Investor access opens the main /investor page after sign-in, including entry through /investor/welcome; material-only people retain /investor/welcome and investors retain access to their direct-link listing. Routing regression checks added; preview only.
 
 - [x] Show only the four requested Investor animations and repair Data room folder navigation, preserving each person's access. Six regression tests and sample-material computer/phone checks passed; distinct folder requests verified. Real signed-in checks unavailable with external authentication; preview only.
