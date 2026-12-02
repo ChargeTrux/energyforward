@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { ChevronRight, X } from "lucide-react";
 import { PortalSidebar, type SidebarProps } from "@/components/PortalSidebar";
 
-const teal = "#0A2A2E";
-const amber = "#E8B14A";
-const pearl = "#EEEAE2";
+const teal = "var(--ef-teal)";
+const amber = "var(--ef-amber)";
+const pearl = "var(--ef-pearl)";
 let pinnedCount = 0;
 let lastOpen: boolean | null = null;
 
@@ -62,7 +62,7 @@ function PortalDrawerInner({ defaultOpen = false, pinned = false, ...props }: Si
       <div
         onClick={() => setOpen(false)}
         style={{
-          position: "fixed", inset: 0, zIndex: 86, background: "rgba(4,20,22,0.45)",
+          position: "fixed", inset: 0, zIndex: 86, background: "rgba(var(--ef-surface-rgb),0.45)",
           opacity: open && !pinned ? 1 : 0, pointerEvents: open && !pinned ? "auto" : "none", transition: "opacity .3s ease",
         }}
       />

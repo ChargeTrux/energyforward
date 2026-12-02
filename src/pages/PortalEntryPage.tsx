@@ -4,9 +4,9 @@ import { useNavigate, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 
-const teal = "#0A2A2E";
-const amber = "#E8B14A";
-const pearl = "#EEEAE2";
+const teal = "var(--ef-teal)";
+const amber = "var(--ef-amber)";
+const pearl = "var(--ef-pearl)";
 const base = `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/functions/v1/portal-entry`;
 
 /** Personal portal link: the person types their email (no password) and is signed in to their own portal. */

@@ -12,9 +12,9 @@ import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 
 type Page = { id: string; name: string; description?: string };
 
-const teal = "#0A2A2E";
-const amber = "#E8B14A";
-const pearl = "#EEEAE2";
+const teal = "var(--ef-teal)";
+const amber = "var(--ef-amber)";
+const pearl = "var(--ef-pearl)";
 const FN_URL = `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/functions/v1/project-pages`;
 const htmlCache = new Map<string, string>();
 const inflight = new Map<string, Promise<string>>();
@@ -89,7 +89,7 @@ function ProjectSection({ page, idx, userId }: { page: Page; idx: number; userId
       </div>
       <div style={maxed
         ? { position: "fixed", inset: 0, zIndex: 300, background: "#000", display: "flex", flexDirection: "column" }
-        : { position: "relative", width: "100%", height: "min(78vh, 760px)", background: "#061719", borderRadius: 8, overflow: "hidden", border: "1px solid rgba(238,234,226,0.14)", boxShadow: "0 18px 48px rgba(0,0,0,0.24)", display: "flex", flexDirection: "column" }}>
+        : { position: "relative", width: "100%", height: "min(78vh, 760px)", background: "var(--ef-teal-3)", borderRadius: 8, overflow: "hidden", border: "1px solid rgba(238,234,226,0.14)", boxShadow: "0 18px 48px rgba(0,0,0,0.24)", display: "flex", flexDirection: "column" }}>
         {maxed && <button type="button" onClick={() => setMaxed(false)} style={{ ...btn, position: "absolute", top: 16, right: 16, zIndex: 301, padding: "10px 18px" }}>Exit ✕</button>}
         {error ? <div style={{ margin: "auto", color: "#f4b5a3", fontSize: 14 }}>{error}</div>
           : html !== null ? <ZoomFrame resetKey={page.id}><iframe title={page.name} srcDoc={html} sandbox="allow-scripts" style={{ flex: 1, width: "100%", height: "100%", border: "none", background: "#fff" }} /></ZoomFrame>

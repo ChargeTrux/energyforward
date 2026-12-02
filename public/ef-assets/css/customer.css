@@ -20,7 +20,7 @@
   margin: 12px 0 56px;
 }
 .cust-card {
-  background: rgba(14,54,59,0.55);
+  background: rgba(var(--panel-rgb),0.55);
   border: 1px solid rgba(238,234,226,0.10);
   border-radius: 14px;
   padding: 26px 24px;
@@ -58,7 +58,7 @@
   gap: 32px;
   align-items: center;
   padding: 36px 36px;
-  background: linear-gradient(135deg, rgba(232,177,74,0.10), rgba(14,54,59,0.55));
+  background: linear-gradient(135deg, rgba(232,177,74,0.10), rgba(var(--panel-rgb),0.55));
   border: 1px solid rgba(232,177,74,0.30);
   border-radius: 16px;
 }

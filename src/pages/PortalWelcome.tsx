@@ -2,9 +2,9 @@ import { Link, Navigate } from "react-router-dom";
 import { PortalNav, NoAccessScreen, usePortalAccess } from "@/components/PortalNav";
 import { usePortalUser as useAuth } from "@/components/admin/UserPreviewBoundary";
 
-const teal = "#0A2A2E";
-const amber = "#E8B14A";
-const pearl = "#EEEAE2";
+const teal = "var(--ef-teal)";
+const amber = "var(--ef-amber)";
+const pearl = "var(--ef-pearl)";
 
 const SECTIONS = [
   {

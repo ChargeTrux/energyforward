@@ -11,9 +11,9 @@ import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 
 type Video = { id: string; name: string; description: string };
 
-const teal = "#0A2A2E";
-const amber = "#E8B14A";
-const pearl = "#EEEAE2";
+const teal = "var(--ef-teal)";
+const amber = "var(--ef-amber)";
+const pearl = "var(--ef-pearl)";
 const FN_URL = `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/functions/v1/investor-videos`;
 
 async function callFn(qs: string) {
@@ -180,7 +180,7 @@ function InvestorVideosInner() {
             </div>
             <div style={isMax
               ? { position: "fixed", inset: 0, zIndex: 300, background: "#000" }
-              : { position: "relative", width: "100%", aspectRatio: "16 / 9", background: "#061719", borderRadius: 8, overflow: "hidden", border: "1px solid rgba(238,234,226,0.14)", boxShadow: "0 18px 48px rgba(0,0,0,0.24)" }}>
+              : { position: "relative", width: "100%", aspectRatio: "16 / 9", background: "var(--ef-teal-3)", borderRadius: 8, overflow: "hidden", border: "1px solid rgba(238,234,226,0.14)", boxShadow: "0 18px 48px rgba(0,0,0,0.24)" }}>
               {isMax && <button type="button" onClick={() => setMaxedId(null)} style={{ position: "absolute", top: 16, right: 16, zIndex: 301, fontFamily: "'JetBrains Mono', monospace", fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", background: amber, color: teal, border: "none", borderRadius: 999, padding: "10px 18px", cursor: "pointer", fontWeight: 700, boxShadow: "0 4px 18px rgba(0,0,0,0.35)" }}>Exit ✕</button>}
               <video ref={(el) => { if (el) videoEls.current.set(v.id, el); else videoEls.current.delete(v.id); }} src={vsrc} controls preload={idx === 0 ? "auto" : "metadata"} playsInline controlsList="nodownload noremoteplayback" disablePictureInPicture
                 onPlay={() => {

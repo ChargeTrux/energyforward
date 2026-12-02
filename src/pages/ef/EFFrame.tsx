@@ -30,7 +30,7 @@ export function EFFrame({ src, title }: { src: string; title: string }) {
         width: "100vw",
         height: isUserPreview ? "calc(100vh - 64px)" : "100vh",
         border: 0,
-        background: "#0A2A2E",
+        background: "var(--ef-teal)",
         zIndex: 40,
       }}
     />
@@ -63,7 +63,7 @@ export const InvestorPortal = () => {
   return <>
     <EFFrame src="/ef-assets/series-a/index.html" title="EnergyForward · Investor portal" />
     <PortalDrawer />
-    <div style={{ position: "fixed", bottom: 16, left: "50%", transform: "translateX(-50%)", zIndex: 90, background: "rgba(10,42,46,0.92)", border: "1px solid rgba(232,177,74,0.5)", borderRadius: 999, padding: "10px 22px", boxShadow: "0 8px 24px rgba(0,0,0,0.35)", maxWidth: "calc(100vw - 24px)" }}>
+    <div style={{ position: "fixed", bottom: 16, left: "50%", transform: "translateX(-50%)", zIndex: 90, background: "rgba(var(--ef-surface-rgb),0.92)", border: "1px solid rgba(232,177,74,0.5)", borderRadius: 999, padding: "10px 22px", boxShadow: "0 8px 24px rgba(0,0,0,0.35)", maxWidth: "calc(100vw - 24px)" }}>
       <PortalNav current="home" />
     </div>
   </>;

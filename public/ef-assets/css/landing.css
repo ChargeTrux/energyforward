@@ -1,24 +1,8 @@
 /* energyforward — public stealth landing
    editorial long-scroll · three-act essay
-   palette: deep teal #0A2A2E · amber #E8B14A · pearl #EEEAE2
+   palette: investor navy · amber · pale text
 */
 :root {
-  --teal: #0A2A2E;
-  --teal-2: #0E363B;
-  --teal-3: #08252A;
-  --amber: #E8B14A;
-  --amber-2: #F5C871;
-  --pearl: #EEEAE2;
-  --pearl-dim: rgba(238, 234, 226, 0.78);
-  --pearl-faint: rgba(238, 234, 226, 0.45);
-  --hair: rgba(238, 234, 226, 0.10);
-  --surface-rgb: 10, 42, 46;
-  --grid-line: rgba(238, 234, 226, 0.30);
-  --gutter: clamp(24px, 5vw, 64px);
-}
-
-/* The public homepage matches the investor deck; other pages keep their palette. */
-:root:has(.section-nav) {
   --teal: #0B1526;
   --teal-2: #0B1D3A;
   --teal-3: #07101E;
@@ -29,7 +13,9 @@
   --pearl-faint: #8FA3BF;
   --hair: rgba(143, 163, 191, 0.22);
   --surface-rgb: 11, 21, 38;
+  --panel-rgb: 11, 29, 58;
   --grid-line: rgba(143, 163, 191, 0.30);
+  --gutter: clamp(24px, 5vw, 64px);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }

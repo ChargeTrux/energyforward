@@ -4,9 +4,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { PortalNav } from "@/components/PortalNav";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 
-const teal = "#0A2A2E";
-const amber = "#E8B14A";
-const pearl = "#EEEAE2";
+const teal = "var(--ef-teal)";
+const amber = "var(--ef-amber)";
+const pearl = "var(--ef-pearl)";
 const base = `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/functions/v1/share-link`;
 const headers = { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string };
 const navLink = { color: pearl, opacity: 0.75, textDecoration: "none" };

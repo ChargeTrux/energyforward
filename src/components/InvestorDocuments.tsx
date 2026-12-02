@@ -9,9 +9,9 @@ import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { ZoomFrame } from "@/components/ZoomFrame";
 import { DocsTree, type DocFile } from "@/components/DocsTree";
 
-const teal = "#0A2A2E";
-const amber = "#E8B14A";
-const pearl = "#EEEAE2";
+const teal = "var(--ef-teal)";
+const amber = "var(--ef-amber)";
+const pearl = "var(--ef-pearl)";
 const FN_URL = `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/functions/v1/investor-drive`;
 // Files already opened this visit reopen instantly (kept in memory only, cleared on sign-out/reload).
 const blobCache = new Map<string, Blob>();
@@ -259,7 +259,7 @@ export function InvestorDocuments() {
       </header>
 
       {dlName && (
-        <div role="status" aria-live="polite" onClick={() => setDlName(null)} style={{ position: "fixed", inset: 0, zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(4,25,27,0.55)" }}>
+        <div role="status" aria-live="polite" onClick={() => setDlName(null)} style={{ position: "fixed", inset: 0, zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(var(--ef-surface-rgb),0.55)" }}>
           <div style={{ background: teal, border: `1px solid ${amber}`, borderRadius: 16, padding: "28px 32px", maxWidth: 420, textAlign: "center", boxShadow: "0 12px 40px rgba(0,0,0,0.45)" }}>
             <div style={{ width: 36, height: 36, margin: "0 auto 14px", border: `3px solid rgba(232,177,74,0.25)`, borderTopColor: amber, borderRadius: "50%", animation: "efspin 0.9s linear infinite" }} />
             <style>{"@keyframes efspin{to{transform:rotate(360deg)}}"}</style>
@@ -306,7 +306,7 @@ export function InvestorDocuments() {
                 <button type="button" onClick={() => setMax(false)} style={{ ...label, position: "fixed", top: 16, right: 16, zIndex: 201, background: amber, color: teal, border: "none", borderRadius: 999, padding: "10px 18px", cursor: "pointer", fontWeight: 700, boxShadow: "0 4px 18px rgba(0,0,0,0.35)" }}>Exit ✕</button>
               </div>
             )}
-            <div style={{ flex: 1, minHeight: 0, background: "#04191b", display: "flex", flexDirection: "column" }}>
+            <div style={{ flex: 1, minHeight: 0, background: "var(--ef-teal-3)", display: "flex", flexDirection: "column" }}>
               <ZoomFrame resetKey={preview.name}>
                 {preview.mime === "text/html" && htmlDoc !== null ? (
                   <iframe title={preview.name} srcDoc={htmlDoc} sandbox="allow-scripts" style={{ width: "100%", height: "100%", border: "none", background: "#fff" }} />

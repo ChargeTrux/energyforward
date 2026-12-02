@@ -9,7 +9,7 @@ import { z } from "zod";
 import type { AuthError } from "@supabase/supabase-js";
 import { EmailCodeLogin } from "@/components/EmailCodeLogin";
 
-// Validation schema
+// Validation schema (shared sign-in theme comes from the global EnergyForward tokens).
 const loginSchema = z.object({
   email: z.string().trim().email("Invalid email format").max(255, "Email must be less than 255 characters"),
   password: z.string().min(8, "Password must be at least 8 characters").max(100, "Password must be less than 100 characters"),
@@ -140,8 +140,8 @@ export function LoginModal({ open, onOpenChange, defaultEmail, defaultMode = "pa
       <DialogContent
         className="sm:max-w-md border-0 p-0 overflow-hidden"
         style={{
-          background: "rgba(14, 54, 59, 0.96)",
-          color: "#EEEAE2",
+          background: "rgba(var(--ef-panel-rgb),0.96)",
+          color: "var(--ef-pearl)",
           border: "1px solid rgba(238,234,226,0.12)",
           borderRadius: 18,
           backdropFilter: "blur(18px)",
@@ -156,12 +156,12 @@ export function LoginModal({ open, onOpenChange, defaultEmail, defaultMode = "pa
                 fontFamily: '"Cabinet Grotesk", sans-serif',
                 fontWeight: 700,
                 fontSize: 28,
-                color: "#EEEAE2",
+                color: "var(--ef-pearl)",
                 textTransform: "lowercase",
                 letterSpacing: "-0.02em",
               }}
             >
-              <>login to energyforward<span style={{ color: "#E8B14A" }}>.</span></>
+              <>login to energyforward<span style={{ color: "var(--ef-amber)" }}>.</span></>
             </DialogTitle>
             <p
               className="text-center mt-2"
@@ -188,13 +188,13 @@ export function LoginModal({ open, onOpenChange, defaultEmail, defaultMode = "pa
                 placeholder="you@company.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                style={{ background: "rgba(10,42,46,0.55)", border: "1px solid rgba(238,234,226,0.18)", color: "#EEEAE2", borderRadius: 10, height: 46 }}
+                style={{ background: "rgba(var(--ef-surface-rgb),0.55)", border: "1px solid rgba(238,234,226,0.18)", color: "var(--ef-pearl)", borderRadius: 10, height: 46 }}
               />
               <div className="flex gap-3 pt-2">
-                <button type="button" onClick={() => setShowForgot(false)} style={{ flex: 1, padding: "13px 20px", background: "transparent", border: "1px solid rgba(238,234,226,0.25)", color: "#EEEAE2", borderRadius: 999, fontWeight: 600, fontSize: 14, cursor: "pointer" }}>
+                <button type="button" onClick={() => setShowForgot(false)} style={{ flex: 1, padding: "13px 20px", background: "transparent", border: "1px solid rgba(238,234,226,0.25)", color: "var(--ef-pearl)", borderRadius: 999, fontWeight: 600, fontSize: 14, cursor: "pointer" }}>
                   back to sign in
                 </button>
-                <button type="button" onClick={handleForgot} disabled={isLoading} style={{ flex: 1, padding: "13px 20px", background: "#E8B14A", border: "none", color: "#0A2A2E", borderRadius: 999, fontWeight: 600, fontSize: 14, cursor: isLoading ? "wait" : "pointer", opacity: isLoading ? 0.7 : 1 }}>
+                <button type="button" onClick={handleForgot} disabled={isLoading} style={{ flex: 1, padding: "13px 20px", background: "var(--ef-amber)", border: "none", color: "var(--ef-teal)", borderRadius: 999, fontWeight: 600, fontSize: 14, cursor: isLoading ? "wait" : "pointer", opacity: isLoading ? 0.7 : 1 }}>
                   {isLoading ? "sending…" : "send reset link"}
                 </button>
               </div>
@@ -223,9 +223,9 @@ export function LoginModal({ open, onOpenChange, defaultEmail, defaultMode = "pa
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 style={{
-                  background: "rgba(10,42,46,0.55)",
+                  background: "rgba(var(--ef-surface-rgb),0.55)",
                   border: "1px solid rgba(238,234,226,0.18)",
-                  color: "#EEEAE2",
+                  color: "var(--ef-pearl)",
                   borderRadius: 10,
                   height: 46,
                 }}
@@ -254,9 +254,9 @@ export function LoginModal({ open, onOpenChange, defaultEmail, defaultMode = "pa
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 style={{
-                  background: "rgba(10,42,46,0.55)",
+                  background: "rgba(var(--ef-surface-rgb),0.55)",
                   border: "1px solid rgba(238,234,226,0.18)",
-                  color: "#EEEAE2",
+                  color: "var(--ef-pearl)",
                   borderRadius: 10,
                   height: 46,
                 }}
@@ -273,7 +273,7 @@ export function LoginModal({ open, onOpenChange, defaultEmail, defaultMode = "pa
                   fontSize: 11,
                   letterSpacing: "0.14em",
                   textTransform: "uppercase",
-                  color: "#E8B14A",
+                  color: "var(--ef-amber)",
                   background: "transparent",
                   border: "none",
                   cursor: "pointer",
@@ -292,7 +292,7 @@ export function LoginModal({ open, onOpenChange, defaultEmail, defaultMode = "pa
                   padding: "13px 20px",
                   background: "transparent",
                   border: "1px solid rgba(238,234,226,0.25)",
-                  color: "#EEEAE2",
+                  color: "var(--ef-pearl)",
                   borderRadius: 999,
                   fontFamily: '"Cabinet Grotesk", sans-serif',
                   fontWeight: 600,
@@ -309,9 +309,9 @@ export function LoginModal({ open, onOpenChange, defaultEmail, defaultMode = "pa
                 style={{
                   flex: 1,
                   padding: "13px 20px",
-                  background: "#E8B14A",
+                  background: "var(--ef-amber)",
                   border: "none",
-                  color: "#0A2A2E",
+                  color: "var(--ef-teal)",
                   borderRadius: 999,
                   fontFamily: '"Cabinet Grotesk", sans-serif',
                   fontWeight: 600,

@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Apply the Investor blue theme to sign-in, Customer portal, contact/reset/entry/share pages and material viewers; preserve admin colors and access behavior. Desktop/phone homepage-to-Investor and Customer sign-in flows plus contact/reset/entry checks passed; 16 regression tests passed; preview only, no emails sent or accounts changed.
+
 - [x] Replace the Investor portal pitch page with the uploaded Series A page (story, images, both 3D tours); in-page Drive data room and owner review tools removed, Documents stay on the portal page. Static page checked on screen; signed-in view unverified; publication pending.
 
 - [x] Use one generic portal URL with per-account credentials/expiry; remove orphaned portal recipients and fully clean permanent account deletion. Nine sample-data tests and simulated desktop/phone credential checks passed; services deployed, no real emails sent or real accounts deleted.

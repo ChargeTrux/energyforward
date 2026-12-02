@@ -88,8 +88,8 @@ export function usePortalAccess() {
 }
 
 type Current = "home" | "videos" | "project" | "documents" | "shared";
-const pearl = "#EEEAE2";
-const amber = "#E8B14A";
+const pearl = "var(--ef-pearl)";
+const amber = "var(--ef-amber)";
 const link = { color: pearl, opacity: 0.75, textDecoration: "none" };
 
 export function PortalNav({ current }: { current: Current }) {
@@ -121,7 +121,7 @@ export function PortalNav({ current }: { current: Current }) {
 /** Full-screen notice for signed-in people who lack access to a section. */
 export function NoAccessScreen() {
   return (
-    <div style={{ minHeight: "100vh", background: "#0A2A2E", color: pearl, fontFamily: "'General Sans', Arial, sans-serif", display: "flex", flexDirection: "column" }}>
+    <div style={{ minHeight: "100vh", background: "var(--ef-teal)", color: pearl, fontFamily: "'General Sans', Arial, sans-serif", display: "flex", flexDirection: "column" }}>
       <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "20px clamp(16px,4vw,56px)", borderBottom: "1px solid rgba(238,234,226,0.12)" }}>
         <a href="/?public=1" style={{ fontFamily: "'Cabinet Grotesk', Arial, sans-serif", fontWeight: 500, fontSize: 18, color: pearl, textDecoration: "none" }}>energyforward<span style={{ color: amber }}>.</span></a>
         <nav style={{ display: "flex", gap: 28, fontFamily: "'JetBrains Mono', monospace", fontSize: 11, letterSpacing: "0.18em", textTransform: "uppercase" }}>

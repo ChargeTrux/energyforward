@@ -9,15 +9,17 @@
 
 @layer base {
   :root {
-    --ef-teal: #0A2A2E;
-    --ef-teal-2: #0E363B;
-    --ef-teal-3: #08252A;
-    --ef-amber: #E8B14A;
-    --ef-amber-2: #F5C871;
-    --ef-pearl: #EEEAE2;
-    --ef-pearl-dim: rgba(238, 234, 226, 0.78);
-    --ef-pearl-faint: rgba(238, 234, 226, 0.45);
-    --ef-hair: rgba(238, 234, 226, 0.10);
+    --ef-teal: #0B1526;
+    --ef-teal-2: #0B1D3A;
+    --ef-teal-3: #07101E;
+    --ef-amber: #E7AA45;
+    --ef-amber-2: #F2BC5F;
+    --ef-pearl: #F2F2F2;
+    --ef-surface-rgb: 11, 21, 38;
+    --ef-panel-rgb: 11, 29, 58;
+    --ef-pearl-dim: #B8C4D6;
+    --ef-pearl-faint: #8FA3BF;
+    --ef-hair: rgba(143, 163, 191, 0.22);
     --ef-gutter: clamp(24px, 5vw, 64px);
     --admin-status-success: 158 57% 60%;
     --admin-status-active: 211 100% 70%;
