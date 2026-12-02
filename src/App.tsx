@@ -23,6 +23,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { UserPreviewBoundary } from "@/components/admin/UserPreviewBoundary";
 import { fetchDirectLinks } from "@/components/PortalNav";
 import { exitUserPreview, isUserPreview } from "@/lib/admin-preview";
+import { portalHomePath } from "@/lib/portal-home";
 
 const queryClient = new QueryClient();
 
@@ -90,7 +91,7 @@ function AppContent() {
         const roles = new Set((data ?? []).map((r) => r.role as string));
         const onVideos = location.pathname === '/investor/videos';
         if (roles.has('admin')) navigate('/admin', { replace: true });
-        else if (roles.has('investor')) navigate(onVideos ? '/investor/videos' : '/investor', { replace: true });
+        else if (roles.has('investor')) navigate(portalHomePath(true), { replace: true });
         else if (roles.has('project')) navigate('/investor/welcome', { replace: true });
         else if (roles.has('video')) navigate(onVideos ? '/investor/videos' : '/investor/welcome', { replace: true });
         else if (roles.has('customer')) navigate('/customer', { replace: true });
@@ -164,7 +165,7 @@ function AppContent() {
           ? `${window.location.pathname}${window.location.search}`
           : '/investor/videos';
         if (roles.has('admin')) navigate('/admin');
-        else if (roles.has('investor')) navigate(window.location.pathname === '/investor/videos' ? currentVideoUrl : '/investor');
+        else if (roles.has('investor')) navigate(portalHomePath(true));
         else if (roles.has('project')) navigate('/investor/welcome');
         else if (roles.has('video')) navigate(window.location.pathname === '/investor/videos' ? currentVideoUrl : '/investor/welcome');
         else if (roles.has('customer')) navigate('/customer');

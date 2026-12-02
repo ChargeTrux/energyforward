@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Investor access opens the main /investor page after sign-in, including entry through /investor/welcome; material-only people retain /investor/welcome and investors retain access to their direct-link listing. Routing regression checks added; preview only.
+
 - [x] Show only the four requested Investor animations and repair Data room folder navigation, preserving each person's access. Six regression tests and sample-material computer/phone checks passed; distinct folder requests verified. Real signed-in checks unavailable with external authentication; preview only.
 - [x] Investor portal page: 3D tours, videos and data room now come only from the protected shared folders per person's grants; no open-in-new-tab or public tour files linked. Checked with a real shared-folder tour and sample lists; signed-in check unavailable; preview only.
 - [x] Keep the two uploaded tour copies stored; spreadsheets open read-only inside the portal, with no Google Drive links.

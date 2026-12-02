@@ -1,4 +1,5 @@
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
+import { welcomeRedirect } from "@/lib/portal-home";
 import { PortalNav, NoAccessScreen, usePortalAccess } from "@/components/PortalNav";
 import { usePortalUser as useAuth } from "@/components/admin/UserPreviewBoundary";
 
@@ -24,9 +25,12 @@ const SECTIONS = [
 export default function PortalWelcome() {
   const { user, loading } = useAuth();
   const access = usePortalAccess();
+  const { hash } = useLocation();
   if (loading) return <div className="min-h-screen grid place-items-center">Loading…</div>;
   if (!user) return <Navigate to="/?login=1" replace />;
   if (!access.ready) return <div className="min-h-screen grid place-items-center">Loading…</div>;
+  const destination = welcomeRedirect(access.investor, hash);
+  if (destination) return <Navigate to={destination} replace />;
   if (access.customer && !access.investor && !(access.project || access.videos || access.documents)) return <Navigate to="/customer" replace />;
   const shown = SECTIONS.filter((s) => access[s.key]);
   const links = access.links;
