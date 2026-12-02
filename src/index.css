@@ -62,6 +62,12 @@
     --admin-brand-accent: 37.407 77.143% 58.824%;
     --admin-tile-text: 220 91% 20%;
     --admin-tile-hover: 208 80% 93%;
+    --admin-readable-background: 209 38% 34%;
+    --admin-readable-surface: 209 36% 39%;
+    --admin-readable-inset: 209 34% 30%;
+    --admin-readable-border: 209 28% 58%;
+    --admin-readable-text: 0 0% 100%;
+    --admin-readable-muted: 210 35% 92%;
 
     /* EnergyForward Color Palette */
     --background: 208 100% 97%; /* Very light blue #f0f8ff */

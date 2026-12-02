@@ -266,6 +266,22 @@
 .ef-admin {
   --background: var(--admin-page-background);
   --muted: var(--admin-muted-surface);
+  --admin-page-background: var(--admin-readable-background);
+  --admin-muted-surface: var(--admin-readable-inset);
+  --foreground: var(--admin-readable-text);
+  --card: var(--admin-readable-surface);
+  --card-foreground: var(--admin-readable-text);
+  --muted-foreground: var(--admin-readable-muted);
+  --border: var(--admin-readable-border);
+  --admin-tile-text: var(--admin-readable-text);
+  --admin-tile-hover: var(--admin-readable-surface);
+  --admin-field-background: var(--admin-readable-inset);
+  --admin-field-text: var(--admin-readable-text);
+  --admin-field-placeholder: var(--admin-readable-muted);
+  --admin-field-border: var(--admin-readable-border);
+  --admin-choice-background: var(--admin-readable-inset);
+  --admin-choice-selected: var(--admin-readable-surface);
+  --admin-disabled-field: var(--admin-readable-inset);
   --ef-navy: hsl(var(--background));
   --ef-surface: hsl(var(--card));
   --ef-surface-2: hsl(var(--muted));
@@ -382,7 +398,7 @@
   cursor: not-allowed;
 }
 .ef-admin .ef-form-group { min-width: 0; border: 0; padding: 16px 0 0; margin: 4px 0 0; border-top: 1px solid hsl(var(--border)); }
-.ef-admin .ef-form-group legend { padding: 0 8px 0 0; font-size: 14px; font-weight: 700; color: hsl(var(--section-tone, var(--foreground))); }
+.ef-admin .ef-form-group legend { padding: 0 8px 0 0; font-size: 14px; font-weight: 700; color: hsl(var(--foreground)); }
 .ef-admin .ef-form-group > .ef-choice-row { margin-top: 4px; }
 .ef-admin .ef-choice-row { display: flex; flex-wrap: wrap; gap: 10px; }
 
@@ -452,7 +468,7 @@
 }
 .ef-admin label:has(input:disabled) input { cursor: not-allowed; }
 .ef-admin .ef-access-permissions label { margin-bottom: 6px; }
-.ef-admin .ef-subsection-title { display: block; margin: 0 0 12px; font-size: 14px; font-weight: 700; line-height: 1.5; color: hsl(var(--section-tone, var(--foreground))); }
+.ef-admin .ef-subsection-title { display: block; margin: 0 0 12px; font-size: 14px; font-weight: 700; line-height: 1.5; color: hsl(var(--foreground)); }
 .ef-admin .ef-user-section { padding: 16px 0; margin-top: 16px; border-top: 2px solid hsl(var(--section-tone) / 0.4); }
 .ef-admin .ef-permission-group { min-width: 0; padding: 14px; border: 0; border-top: 4px solid hsl(var(--section-tone)); background: hsl(var(--section-tone) / 0.08); }
 .ef-admin .ef-permission-group legend { float: left; width: 100%; margin-bottom: 12px; }
