@@ -2,7 +2,8 @@ import { notifyActivity } from "@/lib/notifyActivity";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Download } from "lucide-react";
+import { deliverSpreadsheet, downloadBlob, isSpreadsheet, spreadsheetFilename } from "@/lib/document-download";
 import { supabase } from "@/integrations/supabase/client";
 import { usePortalUser as useAuth } from "@/components/admin/UserPreviewBoundary";
 import { isUserPreview, previewUrl } from "@/lib/admin-preview";
@@ -19,8 +20,7 @@ const FN_URL = `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/
 const blobCache = new Map<string, Blob>();
 // In-flight downloads, shared between background preloading and clicks (no duplicate requests).
 const inflight = new Map<string, Promise<Blob>>();
-const isSheetFile = (f: { name: string; mimeType: string }) =>
-  /spreadsheet|ms-excel|text\/csv/i.test(f.mimeType) || /\.(xlsx|xlsm|xls|csv)$/i.test(f.name);
+const isSheetFile = isSpreadsheet;
 
 function fetchBlob(profileId: string, f: { id: string; name: string; mimeType: string }, onProgress?: (mb: number) => void): Promise<Blob> {
   const hit = blobCache.get(f.id);
@@ -65,7 +65,6 @@ function fetchBlob(profileId: string, f: { id: string; name: string; mimeType: s
 /** Quietly download small documents and spreadsheets ahead of time so clicking them opens instantly. */
 export function preloadDocs(items: { profileId: string; id: string; name: string; mimeType: string; size?: string | number }[]) {
   const files = items.filter((f) => f.mimeType !== "application/vnd.google-apps.folder");
-  if (files.some(isSheetFile)) sheetWorker();
   const queue = files
     .filter((f) => isSheetFile(f) || /pdf|html|google-apps\.(document|presentation)/i.test(f.mimeType) || /\.(pdf|html?)$/i.test(f.name))
     .filter((f) => !f.size || Number(f.size) <= 8 * 1048576)
@@ -76,10 +75,7 @@ export function preloadDocs(items: { profileId: string; id: string; name: string
     const f = queue[i++];
     if (!f) return;
     return fetchBlob(f.profileId, f)
-      .then((blob) => {
-        // Spreadsheets are also read ahead, one at a time, so a click shows them straight away.
-        if (isSheetFile(f)) backgroundParse = backgroundParse.then(() => readSheet(f.id, blob)).then(() => undefined, () => undefined);
-      })
+      .then(() => undefined)
       .catch(() => undefined)
       .then(() => next());
   };
@@ -94,73 +90,6 @@ async function callFn(path: string) {
       apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string,
     },
   });
-}
-
-type SheetResult = {
-  sheets: { name: string; html: string; truncated: boolean; totalRows: number; totalCols: number }[];
-  maxRows: number;
-  maxCols: number;
-};
-
-const UNREADABLE = "This spreadsheet could not be read. Try saving it again as .xlsx.";
-// Spreadsheets already read this visit (memory only); cleared with the document cache when access changes.
-const sheetCache = new Map<string, SheetResult>();
-const sheetReading = new Map<string, Promise<SheetResult>>();
-let backgroundParse: Promise<void> = Promise.resolve();
-let worker: Worker | null = null;
-let jobId = 0;
-const jobs = new Map<number, { resolve: (r: SheetResult) => void; reject: (e: Error) => void; timer: number }>();
-
-function dropWorker(message: string) {
-  worker?.terminate();
-  worker = null;
-  for (const job of jobs.values()) { window.clearTimeout(job.timer); job.reject(new Error(message)); }
-  jobs.clear();
-}
-
-/** The spreadsheet reader starts once and stays ready, instead of starting again for every file. */
-function sheetWorker() {
-  if (worker) return worker;
-  const w = new Worker(new URL("../workers/xlsxPreview.worker.ts", import.meta.url), { type: "module" });
-  w.onmessage = (e) => {
-    const job = jobs.get(e.data?.id);
-    if (!job) return;
-    jobs.delete(e.data.id);
-    window.clearTimeout(job.timer);
-    if (e.data.ok) job.resolve(e.data as SheetResult);
-    else job.reject(new Error(UNREADABLE));
-  };
-  w.onerror = () => dropWorker(UNREADABLE);
-  w.postMessage(null);
-  worker = w;
-  return w;
-}
-
-/** Parse spreadsheets off the main thread with a hard timeout so the page never freezes. */
-function parseSpreadsheet(buf: ArrayBuffer): Promise<SheetResult> {
-  return new Promise((resolve, reject) => {
-    const id = ++jobId;
-    const timer = window.setTimeout(() => {
-      if (jobs.has(id)) dropWorker("This spreadsheet is too large to preview. Please ask us for a PDF version or a smaller extract.");
-    }, 90_000);
-    jobs.set(id, { resolve, reject, timer });
-    sheetWorker().postMessage({ id, buf }, [buf]);
-  });
-}
-
-/** Reads a spreadsheet once per visit; a second request for the same file shares the first result. */
-function readSheet(fileId: string, blob: Blob): Promise<SheetResult> {
-  const done = sheetCache.get(fileId);
-  if (done) return Promise.resolve(done);
-  const running = sheetReading.get(fileId);
-  if (running) return running;
-  const p = blob.arrayBuffer().then(parseSpreadsheet).then((r) => {
-    sheetCache.set(fileId, r);
-    if (sheetCache.size > 8) sheetCache.delete(sheetCache.keys().next().value as string);
-    return r;
-  }).finally(() => sheetReading.delete(fileId));
-  sheetReading.set(fileId, p);
-  return p;
 }
 
 /** Documents (Data Room) page: viewer full width, folders in the shared slide-out menu. */
@@ -184,8 +113,7 @@ export function InvestorDocuments() {
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [sheets, setSheets] = useState<SheetResult | null>(null);
-  const [sheetIdx, setSheetIdx] = useState(0);
+  const [download, setDownload] = useState<{ blob: Blob; name: string } | null>(null);
   const openSeq = useRef(0);
   const urlRef = useRef<string | null>(null);
   const initial = useRef(new URLSearchParams(window.location.search));
@@ -201,7 +129,7 @@ export function InvestorDocuments() {
     setActiveFileId(f.id);
     setHtmlDoc(null);
     setPreview(null);
-    setSheets(null);
+    setDownload(null);
     setError(null);
     setProgress(null);
     setNotice(null);
@@ -219,14 +147,13 @@ export function InvestorDocuments() {
         setPreview({ name: f.name, url: "", mime: "text/html" });
         return;
       }
-      if (/spreadsheet|ms-excel|text\/csv/i.test(mime + " " + f.mimeType) || /\.(xlsx|xlsm|xls|csv)$/i.test(f.name)) {
-        // Excel files open read-only in the viewer; nothing is saved to the computer.
-        if (run === openSeq.current) setProgress("Opening spreadsheet…");
-        const parsed = await readSheet(f.id, blob);
-        if (run !== openSeq.current) return;
-        setSheetIdx(0);
-        setSheets(parsed);
-        setPreview({ name: f.name, url: "", mime: "text/html" });
+      if (isSpreadsheet({ name: f.name, mimeType: `${mime} ${f.mimeType}` })) {
+        const name = spreadsheetFilename(f.name);
+        setDownload({ blob, name });
+        if (!matchMedia("(pointer: coarse)").matches) {
+          downloadBlob(blob, name);
+          setNotice(name);
+        } else setNotice(name);
         return;
       }
       const u = URL.createObjectURL(blob);
@@ -243,8 +170,7 @@ export function InvestorDocuments() {
     ++openSeq.current;
     revoke();
     blobCache.clear();
-    sheetCache.clear();
-    setPreview(null); setHtmlDoc(null); setSheets(null); setMax(false);
+    setPreview(null); setHtmlDoc(null); setDownload(null); setMax(false);
     setActiveFileId(null); setLoading(false); setProgress(null);
   }, [revoke]);
   useLiveRefresh(async () => {
@@ -253,19 +179,6 @@ export function InvestorDocuments() {
     if (res && !res.ok && res.status < 500) { clearViewer(); setError("This document is no longer available. Your access may have changed."); }
   }, Boolean(user && activeFileId));
   useEffect(() => { clearViewer(); }, [access.revision, clearViewer]);
-
-  useEffect(() => {
-    if (!sheets) return;
-    const s = sheets.sheets[sheetIdx];
-    if (!s) return;
-    const note = s.truncated
-      ? `<p class="note">Showing the first ${Math.min(s.totalRows, sheets.maxRows).toLocaleString()} of ${s.totalRows.toLocaleString()} rows${s.totalCols > sheets.maxCols ? ` and ${sheets.maxCols} of ${s.totalCols} columns` : ""}. Contact us for the complete file.</p>`
-      : "";
-    setHtmlDoc(`<!doctype html><html><head><meta charset="utf-8"><style>
-      body{font-family:Arial,sans-serif;margin:16px;color:#111}.note{font-size:12px;color:#7a5a12;background:#fff6dd;padding:6px 10px;border-radius:6px;display:inline-block}
-      table{border-collapse:collapse;font-size:12px}td,th{border:1px solid #ccc;padding:4px 8px;white-space:nowrap}
-      tr:first-child td{background:#f3f3f3;font-weight:bold}</style></head><body>${note}${s.html}</body></html>`);
-  }, [sheets, sheetIdx]);
 
   useEffect(() => {
     const p = initial.current;
@@ -304,12 +217,6 @@ export function InvestorDocuments() {
             <div style={{ padding: "8px 16px", ...label, color: amber, borderBottom: "1px solid rgba(238,234,226,0.12)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
               <span style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", minWidth: 0 }}>
                 <span>{preview.name}</span>
-                {sheets && sheets.sheets.length > 1 && sheets.sheets.map((s, i) => (
-                  <button key={s.name + i} type="button" onClick={() => setSheetIdx(i)}
-                    style={{ ...label, fontSize: 10, background: i === sheetIdx ? amber : "transparent", color: i === sheetIdx ? teal : pearl, border: `1px solid ${amber}`, borderRadius: 999, padding: "3px 10px", cursor: "pointer" }}>
-                    {s.name}
-                  </button>
-                ))}
               </span>
               {preview.mime === "text/html" && (
                 <button type="button" onClick={() => setMax(true)} style={{ ...label, background: amber, color: teal, border: "none", borderRadius: 999, padding: "6px 14px", cursor: "pointer", fontWeight: 700 }}>Maximize</button>
@@ -340,10 +247,8 @@ export function InvestorDocuments() {
         ) : (
           <div style={{ margin: "auto", textAlign: "center", maxWidth: 440, padding: 24 }}>
             <div style={{ ...label, color: amber, marginBottom: 8 }}>{loading ? (progress ?? "Opening…") : notice ?? "View only"}</div>
-            <div style={{ fontSize: 14, opacity: 0.75, lineHeight: 1.6 }}>
-              Choose a document from the folders on the left to view it here. Documents are streamed to your session only —
-              they cannot be shared, forwarded or downloaded.
-            </div>
+            {download && <Button variant="secondary" onClick={() => void deliverSpreadsheet(download.blob, download.name).catch(() => setError("Could not save this file. Please try again."))}><Download size={16} />Download Excel</Button>}
+
           </div>
         )}
         <div style={{ padding: "10px 16px", fontSize: 11, opacity: 0.6, borderTop: "1px solid rgba(238,234,226,0.12)" }}>
