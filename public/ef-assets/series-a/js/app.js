@@ -403,10 +403,10 @@
     var parts = h.split("/");
     if (state.player && parts[0] !== "tour") { var wasPushed = state.playerPushed; closePlayer(true); if (wasPushed) return; }
     if (parts[0] === "tour") { if (openPlayer(parts[1], false)) return; }
-    if ((parts[0] === "animations" || parts[0] === "dataroom") && state.areas.indexOf(parts[0]) > -1) {
+    if ((parts[0] === "animations" || parts[0] === "videos" || parts[0] === "dataroom") && state.areas.indexOf(parts[0]) > -1) {
       if (state.open) closeDrawer(true);
       showArea(parts[0]);
-      if (parts[0] === "animations") renderAnimations(parts[1]); else renderDataroom();
+      if (parts[0] === "animations") renderAnimations(parts[1]); else if (parts[0] === "videos") renderVideos(); else renderDataroom();
       return;
     }
     var cameBack = showArea("story");
@@ -426,8 +426,76 @@
 
 
   /* ---------- areas: the story, 3D animations, the data room ---------- */
-  var AREA_LABEL = { story: "Series A story", animations: "3D animations", dataroom: "Data room" };
-  var AREA_SHORT = { story: "Story", animations: "3D", dataroom: "Data room" };
+  var AREA_LABEL = { story: "Series A story", animations: "3D animations", videos: "Videos", dataroom: "Data room" };
+  var AREA_SHORT = { story: "Story", animations: "3D", videos: "Videos", dataroom: "Data room" };
+
+  /* ---------- protected materials: supplied by the signed-in portal around this page ---------- */
+  function portal() { try { return (window.parent !== window && window.parent.EF_PORTAL) || null; } catch (e) { return null; } }
+  var TOUR_KINDS = [
+    { id: "network", re: /network/i, kicker: "The whole network", poster: "film-solar-hub-aerial-hd" },
+    { id: "semi-fleet", re: /semi|truck/i, prefer: /50/, kicker: "Ports and heavy trucking", poster: "film-fleet-semi-yard-dusk-hd" },
+    { id: "bus-fleet", re: /bus/i, prefer: /100/, kicker: "Public fleets", poster: "film-bus-charging-la-dusk" },
+    { id: "rideshare-av", re: /rideshare|(^|[^a-z])av([^a-z]|$)/i, kicker: "Rideshare and autonomous", poster: "film-rideshare-yard-night" }
+  ];
+  function tidy(name) { return String(name || "").replace(/_/g, " ").replace(/\s+/g, " ").trim(); }
+  function brief(text) { var x = String(text || "").split(/\n/)[0].trim(); return x.length > 190 ? x.slice(0, 187).replace(/\s+\S*$/, "") + "..." : x; }
+  function docKind(f) {
+    var m = f.mimeType || "", n = f.name || "";
+    if (m === "application/vnd.google-apps.folder") return "Folder";
+    if (/pdf/i.test(m) || /\.pdf$/i.test(n)) return "PDF";
+    if (/^video\//.test(m)) return "Video";
+    if (/^image\//.test(m)) return "Image";
+    if (/html/i.test(m) || /\.html?$/i.test(n)) return "Page";
+    if (/sheet|excel|csv/i.test(m) || /\.(xlsx?|xlsm|csv)$/i.test(n)) return "Sheet";
+    if (/presentation|powerpoint/i.test(m)) return "Slides";
+    return "Document";
+  }
+  function applyPortal(M) {
+    M = M || {};
+    var A = state.animations || (state.animations = {});
+    state.tours = {};
+    A.items = (M.tours || []).map(function (p, i) {
+      var title = tidy(p.name), kind = TOUR_KINDS.filter(function (k) { return k.re.test(title); })[0];
+      var x = { id: "tour-" + (i + 1), pageId: p.id, file: "portal", title: title, kind: kind ? kind.id : "", kicker: kind ? kind.kicker : "3D tour",
+        poster: kind ? kind.poster : "film-la-night-highway", summary: brief(p.description), badges: ["Concept rendering", "Illustrative"] };
+      state.tours[x.id] = x; return x;
+    });
+    /* chapters name a kind of tour ("semi-fleet"); point each at the matching shared tour this person was given */
+    TOUR_KINDS.forEach(function (k) {
+      var of = A.items.filter(function (x) { return x.kind === k.id; });
+      var best = (k.prefer && of.filter(function (x) { return k.prefer.test(x.title); })[0]) || of[0];
+      if (best) state.tours[k.id] = best;
+    });
+    state.videoList = (M.videos || []).map(function (v) { return { id: v.id, title: tidy(v.name), summary: brief(v.description) }; });
+    var R = state.dataroom || (state.dataroom = {});
+    R.sections = (M.rooms || []).filter(function (r) { return (r.files || []).length; }).map(function (r, i) {
+      return { n: String(i + 1).padStart(2, "0"), title: tidy(r.name), summary: brief(r.description), open: "/investor/documents",
+        docs: r.files.map(function (f, j) {
+          var folder = f.mimeType === "application/vnd.google-apps.folder";
+          return { n: (i + 1) + "." + (j + 1), title: tidy(f.name), kind: docKind(f),
+            open: folder ? "/investor/documents" : "/investor/documents?profile=" + encodeURIComponent(r.id) + "&file=" + encodeURIComponent(f.id) + "&name=" + encodeURIComponent(f.name) + "&mime=" + encodeURIComponent(f.mimeType || "") };
+        }) };
+    });
+    state.areas = ["story"].concat((state.config.areas || []).filter(function (a) {
+      return (a === "animations" && A.items.length) || (a === "videos" && state.videoList.length) || (a === "dataroom" && R.sections.length);
+    }));
+  }
+  /* a tour plays inside a locked frame from content the portal fetched for this signed-in person; it has no address to open or save */
+  var tourRun = 0;
+  function playTour(x, host) {
+    var run = ++tourRun, P = portal();
+    host.innerHTML = '<p class="anim__wait">Loading the 3D tour.</p>';
+    if (!P) { host.innerHTML = '<p class="anim__wait">Sign in to the investor portal to watch this tour.</p>'; return; }
+    P.tourHtml(x.pageId, x.title).then(function (html) {
+      if (run !== tourRun) return;
+      var f = document.createElement("iframe");
+      f.title = x.title + ", 3D tour"; f.setAttribute("sandbox", "allow-scripts"); f.setAttribute("allow", "fullscreen; autoplay"); f.setAttribute("allowfullscreen", "");
+      f.srcdoc = html; host.innerHTML = ""; host.appendChild(f);
+    }, function (e) {
+      if (run !== tourRun) return;
+      host.innerHTML = '<p class="anim__wait">' + esc((e && e.message) || "Could not open this tour.") + "</p>";
+    });
+  }
   state.area = "story"; state.anim = null;
   function buildAreas() {
     var nav = $("#areas"), extra = state.areas.filter(function (a) { return a !== "story"; });
@@ -456,11 +524,7 @@
     stopTour();
     state.playerFocus = state.tourFrom || document.activeElement; state.tourFrom = null;
     $("#player-title").textContent = x.title;
-    var f = document.createElement("iframe");
-    f.src = tourUrl(x.file); f.title = x.title + ", 3D tour"; f.setAttribute("allow", "fullscreen; autoplay"); f.setAttribute("allowfullscreen", "");
-    /* Escape also closes the tour when focus is inside it, where the browser allows the page to listen */
-    f.addEventListener("load", function () { try { f.contentWindow.document.addEventListener("keydown", function (e) { if (e.key === "Escape") closePlayer(); }); } catch (e) {} });
-    var host = $("#player-frame"); host.innerHTML = ""; host.appendChild(f);
+    playTour(x, $("#player-frame"));
     player.hidden = false; document.documentElement.classList.add("is-player"); behindPlayer(true);
     state.player = id; state.playerPushed = false;
     if (push) { try { history.pushState(null, "", "#tour/" + id); state.playerPushed = true; } catch (e) {} }
@@ -471,7 +535,7 @@
   function closePlayer(viaHistory) {
     if (!state.player) return;
     var pushed = state.playerPushed;
-    $("#player-frame").innerHTML = ""; player.hidden = true; document.documentElement.classList.remove("is-player"); behindPlayer(false);
+    tourRun++; $("#player-frame").innerHTML = ""; player.hidden = true; document.documentElement.classList.remove("is-player"); behindPlayer(false);
     state.player = null; state.playerPushed = false;
     if (!viaHistory) {
       if (pushed) { skipRoute = true; state.tourClosed = true; try { history.back(); } catch (e) { skipRoute = false; state.tourClosed = false; } }
@@ -481,14 +545,14 @@
     if (!(fcs && fcs.focus && document.contains(fcs) && fcs !== document.body)) fcs = state.open ? drawer : null;
     if (fcs) { try { fcs.focus({ preventScroll: true }); } catch (e) {} }
   }
-  function tourUrl(f) { return f.charAt(0) === "/" ? f : "./" + f; }
-  function stopTour() { var f = $("#anim-frame"); if (f) { f.innerHTML = ""; } }
+  function stopTour() { var f = $("#anim-frame"); if (f) { tourRun++; f.innerHTML = ""; } }
   function showArea(a) {
     if (state.areas.indexOf(a) < 0) a = "story";
     var changed = a !== state.area; state.area = a;
     document.body.dataset.area = a;
     $("#chapters").hidden = a !== "story";
     $("#view-animations").hidden = a !== "animations";
+    $("#view-videos").hidden = a !== "videos";
     $("#view-dataroom").hidden = a !== "dataroom";
     $("#tabs").classList.remove("is-open");
     document.querySelectorAll(".area-tab").forEach(function (n) { if (n.dataset.area === a) n.setAttribute("aria-current", "true"); else n.removeAttribute("aria-current"); });
@@ -534,18 +598,31 @@
     var bar = el("div", "anim__bar",
       '<div class="anim__chips">' + (cur.badges || []).map(function (b) { return chip(b, b.toLowerCase().replace(/\s+/g, "-").replace("concept-rendering", "concept")); }).join("") + "</div>" +
       '<ul class="anim__points">' + (cur.points || []).map(function (p) { return "<li>" + t(p) + "</li>"; }).join("") + "</ul>" +
-      '<div class="anim__actions"><button type="button" class="btn btn--ghost" id="anim-full">Full screen</button>' +
-      '<a class="btn btn--ghost" href="' + esc(tourUrl(cur.file)) + '" target="_blank" rel="noopener">Open in a new tab</a></div>');
+      '<div class="anim__actions"><button type="button" class="btn btn--ghost" id="anim-full">Full screen</button></div>');
     wrap.appendChild(bar);
     if (A.note) wrap.appendChild(el("p", "area__note", t(A.note)));
     $("#anim-start").addEventListener("click", function () {
-      var f = document.createElement("iframe");
-      f.src = tourUrl(cur.file); f.title = cur.title + ", 3D tour"; f.setAttribute("allow", "fullscreen; autoplay"); f.setAttribute("allowfullscreen", "");
-      $("#anim-frame").appendChild(f); $("#anim-cover").hidden = true; track("tour", cur.id);
+      playTour(cur, $("#anim-frame")); $("#anim-cover").hidden = true; track("tour", cur.id);
     });
     $("#anim-full").addEventListener("click", function () {
       var n = stage; var fn = n.requestFullscreen || n.webkitRequestFullscreen; if (fn) { try { fn.call(n); } catch (e) {} }
     });
+  }
+
+  function renderVideos() {
+    var V = state.videos || {}, host = $("#view-videos");
+    if (host.firstChild) return;
+    var wrap = el("div", "wrap", areaHead(V)); host.appendChild(wrap);
+    var list = el("div", "anim__list");
+    (state.videoList || []).forEach(function (v, i) {
+      var b = el("button", "anim__pick",
+        '<span class="anim__meta"><span class="anim__kicker">' + String(i + 1).padStart(2, "0") + ' / Video</span><span class="anim__title">' + t(v.title) +
+        "</span>" + (v.summary ? '<span class="anim__sum">' + t(v.summary) + "</span>" : "") + '<span class="chip">Watch in the portal</span></span>');
+      b.type = "button"; b.dataset.open = "/investor/videos?video=" + encodeURIComponent(v.id);
+      list.appendChild(b);
+    });
+    wrap.appendChild(list);
+    if (V.note) wrap.appendChild(el("p", "area__note", t(V.note)));
   }
 
   function renderDataroom() {
@@ -570,11 +647,11 @@
       var c = el("section", "room");
       c.innerHTML = '<header class="room__head"><span class="room__n">' + esc(s.n || "") + '</span><div><h2>' + t(s.title) + "</h2>" +
         (s.summary ? "<p>" + t(s.summary) + "</p>" : "") + "</div>" +
-        (s.folder ? '<a class="btn btn--ghost room__folder" href="' + esc(s.folder) + '" target="_blank" rel="noopener noreferrer">Open folder</a>' : "") + "</header>";
+        (s.open ? '<a class="btn btn--ghost room__folder" href="#dataroom" data-open="' + esc(s.open) + '">Open folder</a>' : "") + "</header>";
       var ul = el("ul", "room__docs");
       (s.docs || []).forEach(function (d) {
         var li = el("li", "");
-        li.innerHTML = '<a class="doc" href="' + esc(d.url) + '" target="_blank" rel="noopener noreferrer"><span class="doc__n">' + esc(d.n || "") +
+        li.innerHTML = '<a class="doc" href="#dataroom" data-open="' + esc(d.open) + '"><span class="doc__n">' + esc(d.n || "") +
           '</span><span class="doc__t">' + t(d.title) + '</span><span class="doc__meta">' + esc([d.kind, d.edition].filter(Boolean).join(" · ")) +
           '</span><span class="doc__go" aria-hidden="true"></span></a>';
         li.dataset.q = (d.n + " " + d.title + " " + s.title).toLowerCase();
@@ -679,16 +756,24 @@
     ((D.assets && D.assets.assets) || []).forEach(function (a) { state.assets[a.id] = a; });
     state.pipeline = D.pipeline || null; state.legal = D.legal || null; state.names = D.names || null;
     state.animations = D.animations || null; state.dataroom = D.dataroom || null;
-    state.tours = {}; ((state.animations && state.animations.items) || []).forEach(function (x) { state.tours[x.id] = x; });
-    state.areas = ["story"].concat((state.config.areas || []).filter(function (a) {
-      return (a === "animations" && state.animations && (state.animations.items || []).some(function (x) { return x.file; })) || (a === "dataroom" && state.dataroom && (state.dataroom.locked || (state.dataroom.sections || []).length));
-    }));
+    state.videos = D.videos || null;
+    applyPortal(null);
     indexDives();
-    return Promise.resolve();
+    /* tours, videos and documents come only from the signed-in portal; opened on its own, this page has none */
+    var P = portal();
+    if (!P) return Promise.resolve();
+    var got = Promise.resolve().then(function () { return P.materials(); }).then(function (M) {
+      applyPortal(M);
+      if (state.routed) { buildAreas(); route(true); }
+    }, function () {});
+    return Promise.race([got, new Promise(function (res) { setTimeout(res, 6000); })]);
   }
 
   /* ---------- events ---------- */
+  document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
   document.addEventListener("click", function (e) {
+    var op = e.target.closest("[data-open]");
+    if (op) { e.preventDefault(); var PP = portal(); if (PP) PP.open(op.dataset.open); return; }
     var tb = e.target.closest("[data-tour]");
     if (tb) { e.preventDefault(); state.tourFrom = tb; openPlayer(tb.dataset.tour, true); return; }
     var pick = e.target.closest("[data-anim]");

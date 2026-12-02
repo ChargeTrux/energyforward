@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Investor portal page: 3D tours, videos and data room now come only from the protected shared folders per person's grants; no open-in-new-tab or public tour files linked. Checked with a real shared-folder tour and sample lists; signed-in check unavailable; preview only.
+- [ ] Waiting on the user: delete the two uploaded tour copies (no longer linked), and whether spreadsheets should keep downloading.
+
 - [x] Restore the light-blue/white admin view, constrain sections to 1120px and remove spaced-out lettering while preserving distinct section colors and access. Sample layouts and input/selection interactions passed on iPhone and two computer sizes with no overflow; preview only, real signed-in admin checks unavailable with external authentication.
 
 - [x] Match admin neutral background and typography to the main website’s dark-blue theme while preserving section-opening tile colors; sample computer/iPhone layouts and input/selection interactions checked without overflow, access unchanged. Preview only; real signed-in admin checks unavailable with external authentication.

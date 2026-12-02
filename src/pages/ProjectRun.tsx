@@ -19,7 +19,7 @@ const FN_URL = `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/
 const htmlCache = new Map<string, string>();
 const inflight = new Map<string, Promise<string>>();
 /** One shared download per page, reused by background preloading and clicks. */
-function fetchPage(id: string): Promise<string> {
+export function fetchPage(id: string): Promise<string> {
   const hit = htmlCache.get(id);
   if (hit) return Promise.resolve(hit);
   const running = inflight.get(id);

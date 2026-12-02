@@ -485,3 +485,6 @@ html.is-player { overflow: hidden; }
 .dive__star { color: var(--ef-amber); font-weight: 700; }
 .dive__foot .dive__star { margin-right: .35rem; }
 sup.dive__star { margin-left: .15rem; font-size: .6em; vertical-align: super; line-height: 0; }
+
+.anim__wait { position: absolute; inset: 0; display: grid; place-items: center; padding: 1.5rem; text-align: center; color: var(--ef-muted); font-size: var(--fs-sm); }
+.anim__pick[data-open] { cursor: pointer; }
