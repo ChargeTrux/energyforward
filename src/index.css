@@ -53,6 +53,15 @@
     --admin-page-background: 208 100% 97%;
     --admin-muted-surface: 208 70% 93%;
     --admin-disabled-field: 215 15% 91%;
+    --admin-brand-background: 217.778 55.102% 9.608%;
+    --admin-brand-surface: 217.021 68.116% 13.529%;
+    --admin-brand-inset: 216.522 62.162% 7.255%;
+    --admin-brand-text: 0 0% 95%;
+    --admin-brand-muted: 216 27% 78%;
+    --admin-brand-border: 217 35% 26%;
+    --admin-brand-accent: 37.407 77.143% 58.824%;
+    --admin-tile-text: 220 91% 20%;
+    --admin-tile-hover: 208 80% 93%;
 
     /* EnergyForward Color Palette */
     --background: 208 100% 97%; /* Very light blue #f0f8ff */

@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Match admin neutral background and typography to the main website’s dark-blue theme while preserving section-opening tile colors; sample computer/iPhone layouts and input/selection interactions checked without overflow, access unchanged. Preview only; real signed-in admin checks unavailable with external authentication.
+
 - [x] Change admin neutral surfaces from mint-green to light blue and reduce tabs and typography; computer/iPhone sample layouts checked without overflow, with phone-size writing fields and touch targets retained. Signed-in admin check unavailable with external authentication; preview only, access unchanged.
 
 - [x] Apply the Investor blue theme to sign-in, Customer portal, contact/reset/entry/share pages and material viewers; preserve admin colors and access behavior. Desktop/phone homepage-to-Investor and Customer sign-in flows plus contact/reset/entry checks passed; 16 regression tests passed; preview only, no emails sent or accounts changed.
