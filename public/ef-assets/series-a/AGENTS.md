@@ -1,4 +1,4 @@
 # Protected catalog presentation
 
 - Keep the pure Investor catalog rules in `js/portal-catalog.js`, tested with the application's tests; show one authorized tour per requested category and give every Data room folder its profile/folder destination so unrelated tours and generic folder links cannot recur.
-- Use the authorized 3D material's name and full configured description for each tour card, not category labels or shortened copy, so Material Configuration remains the source of truth.
+- Show each tour card with the investor page's own fixed title and short summary per category, never the material's name or description, because the user wants the cards to match the original investor page design; the material only decides which tour plays and who sees it.

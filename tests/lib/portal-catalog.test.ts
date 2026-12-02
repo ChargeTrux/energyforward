@@ -20,14 +20,19 @@ test("missing authorized tours are not replaced by unrelated tours", () => {
   expect(catalog.selectTours([{ id: "200", name: "200 semi fleet" }, { id: "100", name: "100 bus fleet" }]).map((t) => t.pageId)).toEqual(["100"]);
 });
 
-test("selected tours retain their material metadata, including complete descriptions", () => {
+test("selected tours show the investor page's own titles and short descriptions, not the material's wording", () => {
   const pages = ["EnergyForward network", "Live Operations 50 Semi Fleet Example", "100 bus fleet", "Rideshare and AV depot"].map((name, i) => ({
-    id: `material-${i}`, name, description: `Material ${i}\n${"Details from the configured material. ".repeat(10)}`,
+    id: `material-${i}`, name, description: "Long material details. ".repeat(10),
   }));
-  expect(catalog.selectTours(pages).map(({ pageId, title, description }) => ({ id: pageId, name: title, description }))).toEqual(pages);
-  const updated = { ...pages[1], description: "Updated material details" };
-  expect(catalog.selectTours([updated])[0]?.description).toBe(updated.description);
-  expect(catalog.selectTours([{ id: "blank", name: "EnergyForward network" }])[0]?.description).toBe("");
+  const tours = catalog.selectTours(pages);
+  expect(tours.map((t) => t.pageId)).toEqual(pages.map((p) => p.id));
+  expect(tours.map((t) => t.title)).toEqual(["The EnergyForward network", "50-semi fleet", "100-bus fleet", "Rideshare and AV depot"]);
+  expect(tours.map((t) => t.description)).toEqual([
+    "One day across the whole loop: EnergyHubs, EnergyTrux, EnergyPorts and the fleets they serve.",
+    "A 50-truck port fleet charged in its own yard from an off-grid EnergyHub.",
+    "A 100-bus transit yard charged overnight on delivered renewable power.",
+    "A rideshare and autonomous vehicle depot charged in its charging windows.",
+  ]);
 });
 
 test("all three root folders become distinct Data room sections with their own destinations", () => {

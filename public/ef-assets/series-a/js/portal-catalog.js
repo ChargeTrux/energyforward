@@ -2,10 +2,10 @@
 (function (root) {
   "use strict";
   var kinds = [
-    { id: "network", title: "EnergyForward network", re: /network/i, kicker: "The whole network", poster: "film-solar-hub-aerial-hd" },
-    { id: "semi-fleet", title: "50 semi fleet", re: /semi|truck/i, count: /\b50\b/, kicker: "Ports and heavy trucking", poster: "film-fleet-semi-yard-dusk-hd" },
-    { id: "bus-fleet", title: "100 bus fleet", re: /bus/i, count: /\b100\b/, kicker: "Public fleets", poster: "film-bus-charging-la-dusk" },
-    { id: "rideshare-av", title: "Rideshare and AV depot", re: /rideshare|\bav\b/i, kicker: "Rideshare and autonomous", poster: "film-rideshare-yard-night" }
+    { id: "network", title: "The EnergyForward network", summary: "One day across the whole loop: EnergyHubs, EnergyTrux, EnergyPorts and the fleets they serve.", re: /network/i, kicker: "The whole network", poster: "film-solar-hub-aerial-hd" },
+    { id: "semi-fleet", title: "50-semi fleet", summary: "A 50-truck port fleet charged in its own yard from an off-grid EnergyHub.", re: /semi|truck/i, count: /\b50\b/, kicker: "Ports and heavy trucking", poster: "film-fleet-semi-yard-dusk-hd" },
+    { id: "bus-fleet", title: "100-bus fleet", summary: "A 100-bus transit yard charged overnight on delivered renewable power.", re: /bus/i, count: /\b100\b/, kicker: "Public fleets", poster: "film-bus-charging-la-dusk" },
+    { id: "rideshare-av", title: "Rideshare and AV depot", summary: "A rideshare and autonomous vehicle depot charged in its charging windows.", re: /rideshare|\bav\b/i, kicker: "Rideshare and autonomous", poster: "film-rideshare-yard-night" }
   ];
   function selectTours(pages) {
     return kinds.map(function (kind) {
@@ -14,7 +14,7 @@
         return kind.re.test(name) && (!kind.count || kind.count.test(name));
       }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name)) || String(a.id).localeCompare(String(b.id)); });
       var page = matches[0];
-      return page ? Object.assign({}, kind, { pageId: page.id, title: page.name, description: page.description || "" }) : null;
+      return page ? Object.assign({}, kind, { pageId: page.id, description: kind.summary }) : null;
     }).filter(Boolean);
   }
   function folderPath(profile, folder) {
