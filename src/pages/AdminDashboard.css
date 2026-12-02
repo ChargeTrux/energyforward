@@ -94,8 +94,8 @@
 
 /* Buttons */
 .ef-admin .ef-cta {
-  background: var(--ef-teal) !important; color: var(--ef-navy) !important;
-  font-weight: 700; letter-spacing: 1px; text-transform: uppercase; font-size: 12px;
+  background: var(--ef-teal) !important; color: hsl(var(--primary-foreground)) !important;
+  font-weight: 600; letter-spacing: 0; text-transform: none; font-size: 13px;
   border: none !important;
 }
 .ef-admin .ef-cta:hover { background: #6fc7b3 !important; }
@@ -264,25 +264,8 @@
 
 /* Readable admin surfaces and distinct section identities. */
 .ef-admin {
-  --background: var(--admin-brand-background);
-  --foreground: var(--admin-brand-text);
-  --card: var(--admin-brand-surface);
-  --card-foreground: var(--admin-brand-text);
-  --popover: var(--admin-brand-surface);
-  --popover-foreground: var(--admin-brand-text);
-  --muted: var(--admin-brand-inset);
-  --muted-foreground: var(--admin-brand-muted);
-  --border: var(--admin-brand-border);
-  --primary: var(--admin-brand-accent);
-  --primary-foreground: var(--admin-brand-background);
-  --accent: var(--admin-brand-surface);
-  --accent-foreground: var(--admin-brand-text);
-  --ring: var(--admin-brand-accent);
-  --admin-field-background: var(--admin-brand-inset);
-  --admin-field-text: var(--admin-brand-text);
-  --admin-field-placeholder: var(--admin-brand-muted);
-  --admin-choice-background: var(--admin-brand-inset);
-  --admin-choice-selected: var(--admin-brand-surface);
+  --background: var(--admin-page-background);
+  --muted: var(--admin-muted-surface);
   --ef-navy: hsl(var(--background));
   --ef-surface: hsl(var(--card));
   --ef-surface-2: hsl(var(--muted));
@@ -302,9 +285,18 @@
   --admin-scroll-track: var(--muted);
   --admin-scroll-thumb: var(--admin-section-access);
   font-family: Arial, Helvetica, sans-serif;
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: 14px;
+  line-height: 1.6;
+  letter-spacing: 0;
 }
+.ef-admin > main { width: 100%; max-width: 1120px; }
+.ef-admin .ef-mono,
+.ef-admin .ef-topbar nav { font-family: Arial, Helvetica, sans-serif; letter-spacing: 0; text-transform: none; }
+.ef-admin .ef-status,
+.ef-admin .ef-stat-label,
+.ef-admin .ef-badge { letter-spacing: 0; text-transform: none; }
+.ef-admin .ef-topbar > .flex { flex-wrap: wrap; gap: 10px; }
+.ef-admin .ef-collapse > div { min-width: 0; }
 .ef-admin h1, .ef-admin h2, .ef-admin h3, .ef-admin h4,
 .ef-admin .ef-brand, .ef-admin .ef-display, .ef-admin .ef-stat {
   font-family: Arial, Helvetica, sans-serif;
@@ -312,7 +304,8 @@
   letter-spacing: 0;
 }
 .ef-admin .ef-topbar { background: hsl(var(--card)); flex-wrap: wrap; gap: 12px; }
-.ef-admin .ef-topbar nav a { color: hsl(var(--foreground)) !important; }
+.ef-admin .ef-topbar nav a { color: hsl(var(--foreground)) !important; cursor: pointer; }
+.ef-admin .ef-topbar nav a:hover { color: hsl(var(--admin-section-access)) !important; }
 .ef-admin label { color: hsl(var(--foreground)) !important; font-size: 13px; letter-spacing: 0; text-transform: none; }
 .ef-admin input[type="radio"], .ef-admin input[type="checkbox"] { accent-color: hsl(var(--primary)); flex-shrink: 0; }
 .ef-admin input:focus { border-color: hsl(var(--ring)) !important; box-shadow: 0 0 0 3px hsl(var(--ring) / 0.18) !important; }
@@ -324,8 +317,8 @@
 .ef-admin .ef-section--activity { --section-tone: var(--admin-section-activity); }
 .ef-admin .ef-collapse { border-color: hsl(var(--section-tone) / 0.35); overflow: hidden; box-shadow: none; }
 .ef-admin .ef-collapse > summary {
-  padding: 16px 20px;
-  font-size: 17px;
+  padding: 12px 16px;
+  font-size: 16px;
   background: hsl(var(--admin-muted-surface));
   color: hsl(var(--admin-tile-text));
   border-left: 5px solid hsl(var(--section-tone));

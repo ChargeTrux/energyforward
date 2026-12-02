@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Restore the light-blue/white admin view, constrain sections to 1120px and remove spaced-out lettering while preserving distinct section colors and access. Sample layouts and input/selection interactions passed on iPhone and two computer sizes with no overflow; preview only, real signed-in admin checks unavailable with external authentication.
+
 - [x] Match admin neutral background and typography to the main website’s dark-blue theme while preserving section-opening tile colors; sample computer/iPhone layouts and input/selection interactions checked without overflow, access unchanged. Preview only; real signed-in admin checks unavailable with external authentication.
 
 - [x] Change admin neutral surfaces from mint-green to light blue and reduce tabs and typography; computer/iPhone sample layouts checked without overflow, with phone-size writing fields and touch targets retained. Signed-in admin check unavailable with external authentication; preview only, access unchanged.

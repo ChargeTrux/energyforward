@@ -1723,17 +1723,7 @@ export default function AdminDashboard() {
     <div className="ef-admin">
       <div className="ef-topbar">
         <div className="ef-brand">energyforward<span className="dot">.</span></div>
-        <nav
-          style={{
-            display: "flex",
-            gap: 36,
-            alignItems: "center",
-            fontFamily: "'JetBrains Mono', monospace",
-            fontSize: 11,
-            letterSpacing: "0.14em",
-            textTransform: "uppercase",
-          }}
-        >
+        <nav aria-label="Portal navigation">
           <a
             onClick={() => navigate("/customer")}
             style={{ color: "rgba(238,234,226,0.78)", cursor: "pointer" }}
@@ -1783,7 +1773,7 @@ export default function AdminDashboard() {
           </Button>
         </div>
       </div>
-    <main className="container mx-auto px-4 py-8 max-w-[1600px]">
+    <main className="container mx-auto px-4 py-6">
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
           <span className="ef-rule" />
