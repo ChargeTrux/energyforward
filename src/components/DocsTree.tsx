@@ -28,7 +28,9 @@ async function callFn(path: string, init?: RequestInit) {
 async function listFolder(profileId: string, folderId?: string): Promise<Node[]> {
   const qs = new URLSearchParams({ action: "list", profile_id: profileId });
   if (folderId) qs.set("folder_id", folderId);
-  const res = await callFn(`?${qs}`);
+  let res = await callFn(`?${qs}`);
+  // A busy shared folder answers 5xx: try once more before showing the folder as empty.
+  if (res.status >= 500) { await new Promise((r) => setTimeout(r, 900)); res = await callFn(`?${qs}`); }
   const body = await res.json().catch(() => ({}));
   if (!res.ok) return [];
   return ((body.files ?? []) as DocFile[]).map((f) => ({ ...f, profileId, key: `${profileId}:${f.id}` }));

@@ -13,7 +13,7 @@ const base = `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/fu
 
 async function call(fn: string, qs: string, init?: RequestInit) {
   const { data } = await supabase.auth.getSession();
-  const res = await fetch(previewUrl(`${base}/${fn}${qs}`), {
+  const send = () => fetch(previewUrl(`${base}/${fn}${qs}`), {
     ...init,
     headers: {
       ...(init?.headers ?? {}),
@@ -21,6 +21,9 @@ async function call(fn: string, qs: string, init?: RequestInit) {
       apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string,
     },
   });
+  let res = await send();
+  // A busy shared folder answers 5xx: try once more before leaving a section empty.
+  if (res.status >= 500) { await new Promise((r) => setTimeout(r, 900)); res = await send(); }
   return res.ok ? res.json().catch(() => ({})) : {};
 }
 

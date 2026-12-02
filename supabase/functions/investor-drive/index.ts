@@ -1,6 +1,7 @@
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { PreviewError, resolvePreviewUser } from "../_shared/preview-user.ts";
+import { isWithin } from "./ancestry.ts";
 
 const GATEWAY = "https://connector-gateway.lovable.dev/google_drive";
 const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
@@ -47,25 +48,34 @@ function json(body: unknown, status = 200) {
   });
 }
 
+// Drive answers 404 when a file is gone; rate limits and outages come back as 403/429/5xx.
+const isMissing = (status: number) => status === 404;
 async function gateway(path: string, params: Record<string, string>) {
   const qs = new URLSearchParams(params).toString();
-  return await fetch(`${GATEWAY}${path}${qs ? `?${qs}` : ""}`, {
+  const call = () => fetch(`${GATEWAY}${path}${qs ? `?${qs}` : ""}`, {
     headers: {
       Authorization: `Bearer ${LOVABLE_API_KEY}`,
       "X-Connection-Api-Key": DRIVE_KEY ?? "",
     },
   });
+  const first = await call();
+  if (first.ok || isMissing(first.status)) return first;
+  // One quick retry: a busy Drive must not look like a missing file or a removed grant.
+  await first.body?.cancel();
+  await new Promise((r) => setTimeout(r, 350));
+  return await call();
 }
 
 // Short-lived encrypted download tickets so the browser's own download manager can
 // fetch large spreadsheets directly (no auth header on navigations, no Drive ids in URLs).
 const TICKET_TTL_MS = 120_000;
 const parentCache = new Map<string, { p: string[]; t: number }>();
-async function getParents(id: string): Promise<string[]> {
+/** Parents of a Drive item; null when Drive could not answer, so the caller cannot tell either way. */
+async function getParents(id: string): Promise<string[] | null> {
   const c = parentCache.get(id);
   if (c && Date.now() - c.t < 300_000) return c.p;
   const r = await gateway(`/drive/v3/files/${id}`, { fields: "parents", supportsAllDrives: "true" });
-  if (!r.ok) { await r.body?.cancel(); return []; }
+  if (!r.ok) { await r.body?.cancel(); return isMissing(r.status) ? [] : null; }
   const p = ((await r.json()).parents ?? []) as string[];
   parentCache.set(id, { p, t: Date.now() });
   return p;
@@ -282,34 +292,35 @@ Deno.serve(async (req) => {
     // Specific subfolder/file grants. None for this profile = whole folder.
     let allowed: Set<string> | null = null;
     if (!isAdmin && itemRows && itemRows.length) allowed = new Set(itemRows.map((i: { item_id: string }) => i.item_id));
-    // Is `id` (or one of its ancestors) in `targets`? Walks up to 8 levels, parents cached briefly.
-    const within = async (id: string, targets: Set<string>) => {
-      let frontier = [id];
-      for (let d = 0; d < 8 && frontier.length; d++) {
-        if (frontier.some((f) => targets.has(f))) return true;
-        const lists = await Promise.all(frontier.filter((f) => f !== rootFolder).map(getParents));
-        frontier = lists.flat();
-      }
-      return false;
-    };
+    // null = Drive could not be reached, which is neither a yes nor a no. Parents are cached briefly.
+    const within = (id: string, targets: Set<string>) => isWithin(id, targets, rootFolder, getParents);
+    const unverified = () => json({ error: "Documents are temporarily unavailable. Please try again in a moment." }, 503);
 
     if (action === "list") {
       const requested = url.searchParams.get("folder_id");
       const folder = requested || rootFolder;
       if (requested && requested !== rootFolder) {
-        if (!(await within(requested, new Set([rootFolder])))) return json({ error: "Folder is outside your authorized folder" }, 403);
-        if (allowed && !(await within(requested, allowed))) return json({ error: "Not authorized for this folder" }, 403);
+        const [inRoot, okFolder] = await Promise.all([
+          within(requested, new Set([rootFolder])),
+          allowed ? within(requested, allowed) : Promise.resolve(true),
+        ]);
+        if (inRoot === false) return json({ error: "Folder is outside your authorized folder" }, 403);
+        if (okFolder === false) return json({ error: "Not authorized for this folder" }, 403);
+        if (inRoot === null || okFolder === null) return unverified();
       } else if (allowed) {
         // Top level for restricted users = exactly the items they were given.
+        let driveFailed = false;
         const metas = await Promise.all([...allowed].map(async (id) => {
           const r = await gateway(`/drive/v3/files/${id}`, { fields: "id,name,mimeType,size,modifiedTime,trashed,parents", supportsAllDrives: "true" });
-          if (!r.ok) { await r.body?.cancel(); return null; }
+          if (!r.ok) { await r.body?.cancel(); if (!isMissing(r.status)) driveFailed = true; return null; }
           const m = await r.json();
           if (m.parents) parentCache.set(id, { p: m.parents, t: Date.now() });
           delete m.parents;
           return m.trashed ? null : m;
         }));
         const files = orderFiles(metas.filter(Boolean));
+        // Never show a granted person an empty data room because Drive was briefly busy.
+        if (driveFailed && !files.length) return unverified();
         return json({ folder: rootFolder, files });
       }
       const res = await gateway("/drive/v3/files", {
@@ -323,7 +334,7 @@ Deno.serve(async (req) => {
       const text = await res.text();
       if (!res.ok) {
         console.error(`Drive list failed [${res.status}]: ${text}`);
-        return json({ error: "Could not load documents", status: res.status, details: text }, res.status);
+        return isMissing(res.status) ? json({ error: "Folder not available" }, 404) : unverified();
       }
       const parsed = JSON.parse(text);
       // Children of a listed folder: remember their parent so later file opens skip Drive lookups.
@@ -344,7 +355,8 @@ Deno.serve(async (req) => {
         if (!metaRes.ok) {
           discardEarly();
           console.error(`Drive meta failed [${metaRes.status}]: ${metaText}`);
-          return json({ error: "File not available", status: metaRes.status, details: metaText }, metaRes.status);
+          if (!isMissing(metaRes.status)) return unverified();
+          return json({ error: "File not available", status: 404 }, 404);
         }
         meta = JSON.parse(metaText);
         parentCache.set(fileId, { p: meta.parents ?? [], t: Date.now() });
@@ -364,9 +376,11 @@ Deno.serve(async (req) => {
         within(fileId, new Set([rootFolder])),
         allowed ? within(fileId, allowed) : Promise.resolve(true),
       ]);
-      if (!inTree || !okItem) {
+      if (inTree !== true || okItem !== true) {
         contentP?.then((r) => r.body?.cancel()).catch(() => {});
-        return json({ error: !inTree ? "File is outside your authorized folder" : "Not authorized for this file" }, 403);
+        if (inTree === false) return json({ error: "File is outside your authorized folder" }, 403);
+        if (okItem === false) return json({ error: "Not authorized for this file" }, 403);
+        return unverified();
       }
 
       if (isAccessCheck) return json({ ok: true });
@@ -390,7 +404,7 @@ Deno.serve(async (req) => {
       if (!contentRes.ok) {
         const errText = await contentRes.text();
         console.error(`Drive download failed [${contentRes.status}]: ${errText}`);
-        return json({ error: "Could not open file", status: contentRes.status, details: errText }, contentRes.status);
+        return isMissing(contentRes.status) ? json({ error: "File not available" }, 404) : unverified();
       }
       const type = exportMime || meta.mimeType || "application/octet-stream";
       const len = contentRes.headers.get("Content-Length");
