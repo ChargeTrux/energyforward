@@ -67,9 +67,9 @@ export function InvestorDocuments() {
     if (user && !isUserPreview) { notifyActivity("document", f.id, f.name); void supabase.from("content_views").insert({ user_id: user.id, content_type: "document", item_id: f.id, item_name: f.name }); }
     setLoading(true);
     try {
-      const blob = await fetchBlob(profileId, f, (mb) => {
+      const blob = await fetchBlob(profileId, f, (mb, percent) => {
         if (run === openSeq.current) setProgress(`${spreadsheet ? "Downloading" : "Opening"} ${filename}… ${mb.toFixed(1)} MB`);
-        if (spreadsheet && run === openSeq.current) setDownloadStatus((status) => status ? { ...status, detail: `${mb.toFixed(1)} MB received` } : null);
+        if (spreadsheet && run === openSeq.current) setDownloadStatus((status) => status ? { ...status, percent, detail: `${mb.toFixed(1)} MB received` } : null);
       });
       if (run !== openSeq.current) return;
       const mime = blob.type || f.mimeType;

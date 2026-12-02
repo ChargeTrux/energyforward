@@ -5,6 +5,7 @@ import { PortalNav } from "@/components/PortalNav";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { downloadBlob, isSpreadsheet, spreadsheetFilename } from "@/lib/document-download";
 import { DownloadStatus, type DownloadStatusValue } from "@/components/DownloadStatus";
+import { readDownload } from "@/lib/download-progress";
 
 const teal = "var(--ef-teal)";
 const amber = "var(--ef-amber)";
@@ -70,7 +71,9 @@ export default function SharePage() {
         : /\.pdf$/.test(n) ? "application/pdf"
         : /\.(png|jpe?g|gif|webp)$/.test(n) ? `image/${n.split(".").pop()?.replace("jpg", "jpeg") ?? "png"}`
         : hdr;
-      const blob = await r.blob();
+      const blob = await readDownload(r, ({ received, percent }) => {
+        if (!cancelled) setDownloadStatus(status => status ? { ...status, percent, detail: `${(received / 1048576).toFixed(1)} MB received` } : null);
+      });
       if (cancelled) return;
       if (isSpreadsheet({ name: open.name, mimeType: `${type} ${blob.type}` })) {
         downloadBlob(blob, spreadsheetFilename(open.name));

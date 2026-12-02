@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Add circular Excel transfer progress with real percentages when file size is known, indeterminate preparation otherwise, and 100% at browser handoff; automatic downloads preserved. Eight tests and sample download checks passed on computer and phone; real-account verification unavailable, preview only.
+
 - [x] Show a centered Excel download-status pop-up immediately, with preparation/received bytes, browser handoff, errors and a close control; preserve automatic downloads and PDF viewing. Preview only; real-account verification remains unavailable.
 
 - [x] Investor access opens the main /investor page after sign-in, including entry through /investor/welcome; material-only people retain /investor/welcome and investors retain access to their direct-link listing. Routing regression checks added; preview only.

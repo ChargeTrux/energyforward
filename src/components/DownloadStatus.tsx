@@ -1,17 +1,24 @@
-import { Download, Loader2, CircleAlert } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import "./DownloadStatus.css";
 
-export type DownloadStatusValue = { name: string; phase: "downloading" | "started" | "error"; detail?: string };
+export type DownloadStatusValue = { name: string; phase: "downloading" | "started" | "error"; detail?: string; percent?: number | null };
 
 export function DownloadStatus({ status, onClose }: { status: DownloadStatusValue | null; onClose: () => void }) {
+  const percent = status?.phase === "started" ? 100 : status?.percent;
+  const determinate = typeof percent === "number";
   return (
     <Dialog open={status !== null} onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent className="download-status-popup">
         {status && <>
-          {status.phase === "downloading" ? <Loader2 aria-hidden className="download-status-icon h-8 w-8 motion-safe:animate-spin" />
-            : status.phase === "error" ? <CircleAlert aria-hidden className="download-status-icon h-8 w-8" />
-            : <Download aria-hidden className="download-status-icon h-8 w-8" />}
+          {status.phase === "error" ? <CircleAlert aria-hidden className="download-status-icon h-8 w-8" /> :
+            <div className="download-status-ring" role="progressbar" aria-label="Excel file download" aria-valuemin={0} aria-valuemax={100} aria-valuenow={determinate ? percent : undefined} aria-valuetext={determinate ? `${percent}%` : "Preparing file"}>
+              <svg viewBox="0 0 100 100" aria-hidden className={!determinate ? "download-status-spinning" : undefined}>
+                <circle className="download-status-track" cx="50" cy="50" r="42" />
+                <circle className="download-status-fill" cx="50" cy="50" r="42" pathLength="100" strokeDasharray={`${determinate ? percent : 24} 100`} transform="rotate(-90 50 50)" />
+              </svg>
+              <span className="download-status-percent">{determinate ? `${percent}%` : "…"}</span>
+            </div>}
           <DialogTitle>{status.phase === "downloading" ? "Downloading Excel…" : status.phase === "started" ? "Download started" : "Download could not start"}</DialogTitle>
           <DialogDescription>{status.name}</DialogDescription>
           <p role="status" aria-live="polite" className="download-status-detail text-sm leading-6 m-0">

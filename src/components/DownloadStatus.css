@@ -12,3 +12,11 @@
 .download-status-popup p { color: var(--ef-pearl-dim); overflow-wrap: anywhere; }
 .download-status-popup .download-status-icon { color: var(--ef-amber); }
 .download-status-popup .download-status-detail { color: var(--ef-pearl); }
+.download-status-ring { position: relative; width: 104px; height: 104px; margin: 0 auto 8px; }
+.download-status-ring svg { display: block; width: 100%; height: 100%; fill: none; stroke-width: 6; }
+.download-status-track { stroke: var(--ef-hair); }
+.download-status-fill { stroke: var(--ef-amber); stroke-linecap: round; transition: stroke-dasharray 180ms ease; }
+.download-status-percent { position: absolute; inset: 0; display: grid; place-items: center; font-size: 22px; font-weight: 700; color: var(--ef-pearl); font-variant-numeric: tabular-nums; }
+.download-status-spinning { animation: download-status-spin 1s linear infinite; }
+@keyframes download-status-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .download-status-spinning { animation: none; } .download-status-fill { transition: none; } }

@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { previewUrl } from "@/lib/admin-preview";
 import { documentsToPreload } from "@/lib/document-download";
+import { readDownload } from "@/lib/download-progress";
 
 const FN_URL = `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/functions/v1/investor-drive`;
 
@@ -9,6 +10,9 @@ export type CachedDoc = { profileId: string; id: string; name: string; mimeType:
 // Memory only: sign-out/reload removes every downloaded file. Cached reopens still check access on the server.
 const blobCache = new Map<string, Blob>();
 const inflight = new Map<string, Promise<Blob>>();
+type ProgressListener = (mb: number, percent: number | null) => void;
+const progressListeners = new Map<string, Set<ProgressListener>>();
+const currentProgress = new Map<string, { mb: number; percent: number | null }>();
 let sessionPromise: Promise<string> | null = null;
 
 function accessToken() {
@@ -39,12 +43,20 @@ export function clearDocumentCache() {
   blobCache.clear();
 }
 
-export function fetchBlob(profileId: string, f: { id: string; name: string; mimeType: string }, onProgress?: (mb: number) => void): Promise<Blob> {
+export function fetchBlob(profileId: string, f: { id: string; name: string; mimeType: string; size?: string | number }, onProgress?: ProgressListener): Promise<Blob> {
   const hit = blobCache.get(f.id);
   if (hit) return checkDocumentAccess(profileId, f.id).then((res) => {
     if (!res.ok) { blobCache.delete(f.id); throw new Error("This document is no longer available."); }
+    onProgress?.(hit.size / 1048576, 100);
     return hit;
   });
+  if (onProgress) {
+    const listeners = progressListeners.get(f.id) ?? new Set<ProgressListener>();
+    listeners.add(onProgress);
+    progressListeners.set(f.id, listeners);
+    const progress = currentProgress.get(f.id);
+    if (progress) onProgress(progress.mb, progress.percent);
+  }
   const running = inflight.get(f.id);
   if (running) return running;
   const p = (async () => {
@@ -54,27 +66,17 @@ export function fetchBlob(profileId: string, f: { id: string; name: string; mime
       const body = await res.json().catch(() => ({}));
       throw new Error(body.error ?? "Could not open this document.");
     }
-    const type = res.headers.get("Content-Type") ?? "";
-    const reader = res.body?.getReader();
-    let blob: Blob;
-    if (reader) {
-      const chunks: Uint8Array[] = [];
-      let got = 0;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        chunks.push(value);
-        got += value.length;
-        onProgress?.(got / 1048576);
-      }
-      blob = new Blob(chunks as BlobPart[], { type });
-    } else blob = await res.blob();
+    const blob = await readDownload(res, ({ received, percent }) => {
+      const mb = received / 1048576;
+      currentProgress.set(f.id, { mb, percent });
+      progressListeners.get(f.id)?.forEach(listener => listener(mb, percent));
+    }, f.size);
     if (blob.size < 15 * 1048576) {
       blobCache.set(f.id, blob);
       if (blobCache.size > 24) blobCache.delete(blobCache.keys().next().value as string);
     }
     return blob;
-  })().finally(() => inflight.delete(f.id));
+  })().finally(() => { inflight.delete(f.id); progressListeners.delete(f.id); currentProgress.delete(f.id); });
   inflight.set(f.id, p);
   return p;
 }
