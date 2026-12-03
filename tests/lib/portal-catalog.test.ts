@@ -6,6 +6,7 @@ const catalog = (globalThis as unknown as { EFPortalCatalog: {
   selectTours: (pages: { id: string; name: string; description?: string }[]) => { id: string; pageId: string; title: string; description: string }[];
   roomSections: (rooms: { id: string; name: string; files: File[] }[]) => { profileId: string; folderId?: string; files: File[] }[];
   folderPath: (profile: string, folder?: string) => string;
+  visibleAreas: (access?: { project: boolean; videos: boolean; documents: boolean }) => string[];
 } }).EFPortalCatalog;
 
 test("Investor animations include only network, 50 semi, 100 bus and rideshare/AV, once each", () => {
@@ -18,6 +19,19 @@ test("Investor animations include only network, 50 semi, 100 bus and rideshare/A
 
 test("missing authorized tours are not replaced by unrelated tours", () => {
   expect(catalog.selectTours([{ id: "200", name: "200 semi fleet" }, { id: "100", name: "100 bus fleet" }]).map((t) => t.pageId)).toEqual(["100"]);
+});
+
+test("admin material access shows all three sections even before catalogs arrive", () => {
+  expect(catalog.visibleAreas({ project: true, videos: true, documents: true })).toEqual(["story", "animations", "videos", "dataroom"]);
+});
+
+test("investors see only their enabled material sections", () => {
+  expect(catalog.visibleAreas({ project: false, videos: true, documents: false })).toEqual(["story", "videos"]);
+  expect(catalog.visibleAreas({ project: true, videos: false, documents: true })).toEqual(["story", "animations", "dataroom"]);
+});
+
+test("a standalone page has no material sections without verified portal access", () => {
+  expect(catalog.visibleAreas()).toEqual(["story"]);
 });
 
 test("selected tours show the investor page's own titles and short descriptions, not the material's wording", () => {

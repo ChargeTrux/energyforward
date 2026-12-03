@@ -52,7 +52,7 @@ const PORTAL_PAGE_FILES = [
   `${PORTAL_PAGE}/css/site.css?v=18`,
   `${PORTAL_PAGE}/css/viz.css?v=16`,
   `${PORTAL_PAGE}/js/data.js?v=18`,
-  `${PORTAL_PAGE}/js/app.js?v=20`,
+  `${PORTAL_PAGE}/js/app.js?v=21`,
   `${PORTAL_PAGE}/assets/img/film-la-night-highway.webp`,
 ];
 
@@ -76,6 +76,7 @@ export const InvestorPortal = () => {
     void materialsNow();
     const seen = new Set<string>();
     const bridge = {
+      access: { project, videos, documents },
       materials: materialsNow,
       tourHtml: async (id: string, name: string) => {
         const html = await fetchPage(id);
@@ -89,6 +90,7 @@ export const InvestorPortal = () => {
       open: (path: unknown) => { if (isPortalMaterialPath(path)) navigate(path); },
     };
     (window as unknown as { EF_PORTAL?: typeof bridge }).EF_PORTAL = bridge;
+    window.dispatchEvent(new Event("ef-portal-ready"));
     return () => { delete (window as unknown as { EF_PORTAL?: typeof bridge }).EF_PORTAL; };
   }, [userId, ready, revision, investor, project, videos, documents, navigate]);
 

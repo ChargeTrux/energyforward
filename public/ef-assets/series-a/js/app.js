@@ -464,9 +464,8 @@
             open: folder ? catalog.folderPath(r.profileId, f.id) : "/investor/documents?profile=" + encodeURIComponent(r.profileId) + "&file=" + encodeURIComponent(f.id) + "&name=" + encodeURIComponent(f.name) + "&mime=" + encodeURIComponent(f.mimeType || "") };
         }) };
     });
-    state.areas = ["story"].concat((state.config.areas || []).filter(function (a) {
-      return (a === "animations" && A.items.length) || (a === "videos" && state.videoList.length) || (a === "dataroom" && R.sections.length);
-    }));
+    var P = portal();
+    state.areas = catalog.visibleAreas(P && P.access);
   }
   /* a tour plays inside a locked frame from content the portal fetched for this signed-in person; it has no address to open or save */
   var tourRun = 0;
@@ -558,7 +557,10 @@
   function renderAnimations(id) {
     var A = state.animations, host = $("#view-animations");
     var items = A.items || [], playable = items.filter(function (x) { return x.file; }), cur = playable.filter(function (x) { return x.id === id; })[0] || playable[0];
-    if (!cur) return;
+    if (!cur) {
+      host.innerHTML = '<div class="wrap">' + areaHead(A) + '<a class="btn btn--solid" href="#animations" data-open="/investor/project">Open Project 3D Demo</a></div>';
+      return;
+    }
     var same = state.anim === cur.id && host.firstChild;
     state.anim = cur.id;
     if (same) return;
@@ -611,6 +613,9 @@
       list.appendChild(b);
     });
     wrap.appendChild(list);
+    if (!(state.videoList || []).length) wrap.appendChild(el("a", "btn btn--solid", "Open Videos"));
+    var emptyLink = wrap.querySelector("a.btn");
+    if (emptyLink) { emptyLink.href = "#videos"; emptyLink.dataset.open = "/investor/videos"; }
     if (V.note) wrap.appendChild(el("p", "area__note", t(V.note)));
   }
 
@@ -618,6 +623,11 @@
     var R = state.dataroom, host = $("#view-dataroom");
     if (host.firstChild) return;
     var wrap = el("div", "wrap", areaHead(R)); host.appendChild(wrap);
+    if (!(R.sections || []).length) {
+      var emptyLink = el("a", "btn btn--solid", "Open Documents (Data Room)");
+      emptyLink.href = "#dataroom"; emptyLink.dataset.open = "/investor/documents"; wrap.appendChild(emptyLink);
+      return;
+    }
     if (R.locked) {
       var href = "mailto:" + encodeURIComponent(R.contact || "") + "?subject=" + encodeURIComponent(R.subject || "Data room access request");
       wrap.appendChild(el("div", "room__locked",
@@ -737,6 +747,26 @@
     return new Promise(function (res) { g.querySelector("form").addEventListener("submit", function (e) { e.preventDefault(); if (g.querySelector("input").value === state.config.passwordGate) { g.hidden = true; res(); } }); });
   }
 
+  var connectedPortal = null;
+  function connectPortal() {
+    var P = portal();
+    if (!P || P === connectedPortal) return;
+    connectedPortal = P;
+    applyPortal(null);
+    if (state.routed) { buildAreas(); route(true); }
+    // Listen for the parent bridge as well as checking it at startup: access may finish after the iframe.
+    void Promise.resolve().then(function () { return P.materials(); }).then(function (M) {
+      if (portal() !== P) return;
+      applyPortal(M);
+      ["#view-animations", "#view-videos", "#view-dataroom"].forEach(function (id) { $(id).innerHTML = ""; });
+      state.anim = null;
+      if (state.routed) { buildAreas(); route(true); }
+    }, function () {});
+  }
+  if (window.parent !== window) {
+    window.parent.addEventListener("ef-portal-ready", connectPortal);
+    window.addEventListener("pagehide", function () { window.parent.removeEventListener("ef-portal-ready", connectPortal); });
+  }
   function load() {
     var D = window.EF_DATA;
     if (!D) return Promise.reject(new Error("js/data.js is missing"));
@@ -749,13 +779,7 @@
     applyPortal(null);
     indexDives();
     /* tours, videos and documents come only from the signed-in portal; opened on its own, this page has none */
-    var P = portal();
-    if (!P) return Promise.resolve();
-    // The public story never waits for Drive: show it now, then add only this person's materials when ready.
-    void Promise.resolve().then(function () { return P.materials(); }).then(function (M) {
-      applyPortal(M);
-      if (state.routed) { buildAreas(); route(true); }
-    }, function () {});
+    connectPortal();
     return Promise.resolve();
   }
 

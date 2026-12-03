@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Restore Investor homepage material tabs for admins and granted investors, including late access checks and slow catalogs; server authorization unchanged. Ten tests and sample computer/phone material navigation passed; real-account verification unavailable with external authentication, preview only.
+
 - [x] PDFs still open in the portal viewer, with yellow Download and Maximize buttons in the top bar and in the maximized view; other viewed materials stay view-only. Sample-tested on computer and phone; preview only.
 
 - [x] Automatically close the Excel download pop-up after briefly showing 100% at browser handoff; keep incomplete transfers and errors open. Preview only.

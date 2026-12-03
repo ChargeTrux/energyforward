@@ -30,5 +30,8 @@
     });
     return sections;
   }
-  root.EFPortalCatalog = { selectTours: selectTours, folderPath: folderPath, roomSections: roomSections };
+  function visibleAreas(access) {
+    return ["story"].concat(access && access.project ? ["animations"] : [], access && access.videos ? ["videos"] : [], access && access.documents ? ["dataroom"] : []);
+  }
+  root.EFPortalCatalog = { selectTours: selectTours, folderPath: folderPath, roomSections: roomSections, visibleAreas: visibleAreas };
 })(typeof window === "undefined" ? globalThis : window);
