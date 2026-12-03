@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Download } from "lucide-react";
-import { downloadBlob, isSpreadsheet, spreadsheetFilename } from "@/lib/document-download";
+import { downloadBlob, isPdf, isSpreadsheet, pdfFilename, spreadsheetFilename } from "@/lib/document-download";
 import { checkDocumentAccess, clearDocumentCache, fetchBlob, preloadDocs } from "@/lib/document-cache";
 import { supabase } from "@/integrations/supabase/client";
 import { usePortalUser as useAuth } from "@/components/admin/UserPreviewBoundary";
@@ -43,11 +43,13 @@ export function InvestorDocuments() {
   const [downloadStatus, setDownloadStatus] = useState<DownloadStatusValue | null>(null);
   const openSeq = useRef(0);
   const urlRef = useRef<string | null>(null);
+  const pdfBlob = useRef<Blob | null>(null);
   const initial = useRef(new URLSearchParams(window.location.search));
 
   const revoke = useCallback(() => {
     if (urlRef.current) URL.revokeObjectURL(urlRef.current);
     urlRef.current = null;
+    pdfBlob.current = null;
   }, []);
 
   const openFile = useCallback(async (profileId: string, f: DocFile) => {
@@ -87,6 +89,7 @@ export function InvestorDocuments() {
       }
       const u = URL.createObjectURL(blob);
       urlRef.current = u;
+      pdfBlob.current = isPdf({ name: f.name, mimeType: mime }) ? blob : null;
       setPreview({ name: f.name, url: u, mime });
     } catch (e) {
       if (run === openSeq.current) {
@@ -128,6 +131,11 @@ export function InvestorDocuments() {
   }, []);
   useEffect(() => () => revoke(), [revoke]);
 
+  const pdfOpen = Boolean(preview && preview.mime !== "text/html" && isPdf({ name: preview.name, mimeType: preview.mime }));
+  const canMax = Boolean(preview && (preview.mime === "text/html" || pdfOpen));
+  const downloadPdf = () => { if (preview && pdfBlob.current) downloadBlob(pdfBlob.current, pdfFilename(preview.name)); };
+  const pill = { background: amber, color: teal, border: "none", borderRadius: 999, cursor: "pointer", fontWeight: 700 } as const;
+
   const label = { fontFamily: "'JetBrains Mono', monospace", fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase" as const };
 
   return (
@@ -155,18 +163,24 @@ export function InvestorDocuments() {
         {error && <div style={{ padding: 16, fontSize: 13, color: "#f4b5a3" }}>{error}</div>}
         {preview ? (
           <>
-            <div style={{ padding: "8px 16px", ...label, color: amber, borderBottom: "1px solid rgba(238,234,226,0.12)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-              <span style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", minWidth: 0 }}>
+            <div style={{ padding: "8px 16px", ...label, color: amber, borderBottom: "1px solid rgba(238,234,226,0.12)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px 12px", flexWrap: "wrap" }}>
+              <span style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", minWidth: 0, overflowWrap: "anywhere" }}>
                 <span>{preview.name}</span>
               </span>
-              {preview.mime === "text/html" && (
-                <button type="button" onClick={() => setMax(true)} style={{ ...label, background: amber, color: teal, border: "none", borderRadius: 999, padding: "6px 14px", cursor: "pointer", fontWeight: 700 }}>Maximize</button>
-              )}
+              <span style={{ display: "flex", gap: 8, flexWrap: "wrap", marginLeft: "auto" }}>
+                {pdfOpen && <button type="button" onClick={downloadPdf} style={{ ...label, ...pill, padding: "6px 14px", display: "inline-flex", alignItems: "center", gap: 6 }}><Download size={13} />Download</button>}
+                {canMax && <button type="button" onClick={() => setMax(true)} style={{ ...label, ...pill, padding: "6px 14px" }}>Maximize</button>}
+              </span>
             </div>
-            {max && preview.mime === "text/html" && htmlDoc !== null && (
+            {max && canMax && (preview.mime !== "text/html" || htmlDoc !== null) && (
               <div style={{ position: "fixed", inset: 0, zIndex: 200, background: "#fff" }}>
-                <iframe title={preview.name} srcDoc={htmlDoc} sandbox="allow-scripts" style={{ width: "100%", height: "100%", border: "none" }} />
-                <button type="button" onClick={() => setMax(false)} style={{ ...label, position: "fixed", top: 16, right: 16, zIndex: 201, background: amber, color: teal, border: "none", borderRadius: 999, padding: "10px 18px", cursor: "pointer", fontWeight: 700, boxShadow: "0 4px 18px rgba(0,0,0,0.35)" }}>Exit ✕</button>
+                {pdfOpen
+                  ? <iframe title={preview.name} src={`${preview.url}#toolbar=0&navpanes=0&view=FitH`} style={{ width: "100%", height: "100%", border: "none" }} />
+                  : <iframe title={preview.name} srcDoc={htmlDoc ?? ""} sandbox="allow-scripts" style={{ width: "100%", height: "100%", border: "none" }} />}
+                <span style={{ position: "fixed", top: 16, right: 16, zIndex: 201, display: "flex", gap: 8 }}>
+                  {pdfOpen && <button type="button" onClick={downloadPdf} style={{ ...label, ...pill, padding: "10px 18px", display: "inline-flex", alignItems: "center", gap: 6, boxShadow: "0 4px 18px rgba(0,0,0,0.35)" }}><Download size={14} />Download</button>}
+                  <button type="button" onClick={() => setMax(false)} style={{ ...label, ...pill, padding: "10px 18px", boxShadow: "0 4px 18px rgba(0,0,0,0.35)" }}>Exit ✕</button>
+                </span>
               </div>
             )}
             <div style={{ flex: 1, minHeight: 0, background: "var(--ef-teal-3)", display: "flex", flexDirection: "column" }}>

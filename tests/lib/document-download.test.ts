@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { documentsToPreload, isSpreadsheet, spreadsheetFilename } from "../../src/lib/document-download";
+import { documentsToPreload, isPdf, isSpreadsheet, pdfFilename, spreadsheetFilename } from "../../src/lib/document-download";
 
 describe("Excel download selection", () => {
   test("Excel files download regardless of MIME metadata", () => {
@@ -24,5 +24,17 @@ describe("Excel download selection", () => {
     ];
     expect(documentsToPreload(files).map((f) => f.id)).toEqual(["sheet", "pdf"]);
     expect(documentsToPreload(files, { spreadsheetsOnly: true }).map((f) => f.id)).toEqual(["sheet"]);
+  });
+});
+describe("PDF download button", () => {
+  test("only PDFs offer a download from the viewer", () => {
+    expect(isPdf({ name: "Overview.pdf", mimeType: "application/octet-stream" })).toBe(true);
+    expect(isPdf({ name: "Investor memo", mimeType: "application/pdf" })).toBe(true);
+    expect(isPdf({ name: "Site photo.png", mimeType: "image/png" })).toBe(false);
+    expect(isPdf({ name: "Tour.html", mimeType: "text/html" })).toBe(false);
+  });
+  test("downloaded PDFs keep or gain a .pdf name", () => {
+    expect(pdfFilename("Overview.PDF")).toBe("Overview.PDF");
+    expect(pdfFilename("Investor memo")).toBe("Investor memo.pdf");
   });
 });

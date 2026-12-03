@@ -6,6 +6,15 @@ export function spreadsheetFilename(name: string) {
   return /\.(xlsx|xlsm|xls|csv)$/i.test(name) ? name : `${name}.xlsx`;
 }
 
+/** Only PDFs get the viewer's Download button; other viewed documents stay view-only. */
+export function isPdf(file: { name: string; mimeType: string }) {
+  return /pdf/i.test(file.mimeType) || /\.pdf$/i.test(file.name);
+}
+
+export function pdfFilename(name: string) {
+  return /\.pdf$/i.test(name) ? name : `${name}.pdf`;
+}
+
 type PreloadDoc = { name: string; mimeType: string; size?: string | number };
 
 /** Small, viewer/download-ready files to prepare ahead; spreadsheets always go before other documents. */
