@@ -3,6 +3,8 @@
 
 export const EF_FROM = "Energy Forward Investor Portal <investor@energyforward.com>";
 export const EF_REPLY_TO = "investor@energyforward.com";
+/** Password-reset emails for both portals come from the no-reply address. */
+export const EF_NOREPLY_FROM = "Energy Forward <no-reply@energyforward.com>";
 export const EF_CUSTOMER_FROM = "Energy Forward Customer Portal <customer@energyforward.com>";
 export const EF_CUSTOMER_REPLY_TO = "customer@energyforward.com";
 export const EF_LOGO_URL = "https://energyforward.com/favicon.png";
@@ -313,7 +315,7 @@ export function resetEmail(args: {
       securityNote:
         "If you did not request this password reset, you may safely ignore this email \u2014 your password will remain unchanged. Energy Forward will never ask for your password by email.",
     }),
-    from: branding.from,
+    from: EF_NOREPLY_FROM,
     replyTo: branding.replyTo,
   };
 }

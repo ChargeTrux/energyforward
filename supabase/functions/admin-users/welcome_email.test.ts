@@ -35,3 +35,12 @@ Deno.test("investor and material-only invitations keep investor wording", () => 
     assert(tpl.from.includes("investor@energyforward.com"));
   }
 });
+
+Deno.test("password-reset emails come from no-reply for both portals", async () => {
+  const { resetEmail } = await import("../_shared/branded-emails.ts");
+  for (const portals of [["investor"], ["customer"]]) {
+    const tpl = resetEmail({ resetUrl: "https://energyforward.com/reset-password", portals });
+    assert(tpl.from.includes("<no-reply@energyforward.com>"));
+  }
+  assert(resetEmail({ resetUrl: "https://energyforward.com/reset-password", portals: ["customer"] }).html.includes("Customer Portal"));
+});
