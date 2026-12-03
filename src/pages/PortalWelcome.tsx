@@ -1,5 +1,6 @@
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { welcomeRedirect } from "@/lib/portal-home";
+import { inPortal, portalKindOf, portalLabel } from "@/lib/portal-kind";
 import { PortalNav, NoAccessScreen, usePortalAccess } from "@/components/PortalNav";
 import { usePortalUser as useAuth } from "@/components/admin/UserPreviewBoundary";
 
@@ -25,13 +26,14 @@ const SECTIONS = [
 export default function PortalWelcome() {
   const { user, loading } = useAuth();
   const access = usePortalAccess();
-  const { hash } = useLocation();
+  const { hash, pathname } = useLocation();
+  const portal = portalKindOf(pathname);
+  const audience = portalLabel(portal).toLowerCase();
   if (loading) return <div className="min-h-screen grid place-items-center">Loading…</div>;
   if (!user) return <Navigate to="/?login=1" replace />;
   if (!access.ready) return <div className="min-h-screen grid place-items-center">Loading…</div>;
-  const destination = welcomeRedirect(access.investor, hash);
+  const destination = welcomeRedirect(portal, access, hash);
   if (destination) return <Navigate to={destination} replace />;
-  if (access.customer && !access.investor && !(access.project || access.videos || access.documents)) return <Navigate to="/customer" replace />;
   const shown = SECTIONS.filter((s) => access[s.key]);
   const links = access.links;
   if (!shown.length && !links.length) return <NoAccessScreen />;
@@ -41,7 +43,7 @@ export default function PortalWelcome() {
   return (
     <div style={{ height: "100vh", overflow: "hidden", background: teal, color: pearl, fontFamily: "'General Sans', Arial, sans-serif", display: "flex", flexDirection: "column" }}>
       <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "20px clamp(16px,4vw,56px)", borderBottom: "1px solid rgba(238,234,226,0.12)", flexWrap: "wrap", gap: 12 }}>
-        <Link to="/investor/welcome" style={{ fontFamily: "'Cabinet Grotesk', Arial, sans-serif", fontWeight: 500, fontSize: 18, color: pearl, textDecoration: "none" }}>
+        <Link to={`/${portal}/welcome`} style={{ fontFamily: "'Cabinet Grotesk', Arial, sans-serif", fontWeight: 500, fontSize: 18, color: pearl, textDecoration: "none" }}>
           energyforward<span style={{ color: amber }}>.</span>
         </Link>
         <PortalNav current="home" />
@@ -56,18 +58,18 @@ export default function PortalWelcome() {
               Energy Forward is building the delivery infrastructure for the next era of energy—connecting technology, operations and execution to move critical projects from ambition to reality.
             </p>
             <p style={{ fontSize: "clamp(13px,1.8vh,16px)", lineHeight: 1.5, color: pearl, opacity: 0.9, margin: "0 auto 2.5vh", textAlign: "center", maxWidth: 680 }}>
-              Your access request has been reviewed and approved. You are now authorized to access the following through the EnergyForward investor portal.
+              Your access request has been reviewed and approved. You are now authorized to access the following through the EnergyForward {audience} portal.
             </p>
             <div style={{ display: "grid", gap: "1.5vh" }}>
               {shown.map((s, i) => (
-                <Link key={s.key} to={s.to} style={{ display: "block", textDecoration: "none", color: pearl, border: "1px solid rgba(238,234,226,0.16)", borderRadius: 12, padding: "clamp(10px,2vh,20px) 22px", background: "rgba(238,234,226,0.03)" }}
+                <Link key={s.key} to={inPortal(portal, s.to)} style={{ display: "block", textDecoration: "none", color: pearl, border: "1px solid rgba(238,234,226,0.16)", borderRadius: 12, padding: "clamp(10px,2vh,20px) 22px", background: "rgba(238,234,226,0.03)" }}
                   onMouseEnter={(e) => (e.currentTarget.style.borderColor = amber)}
                   onMouseLeave={(e) => (e.currentTarget.style.borderColor = "rgba(238,234,226,0.16)")}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, marginBottom: 4 }}>
                     <span style={{ fontSize: "clamp(15px,2.2vh,19px)", fontWeight: 600 }}><span style={{ color: amber, marginRight: 10 }}>{i + 1}.</span>{s.title}</span>
                     <span style={{ color: amber, fontFamily: "'JetBrains Mono', monospace", fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", whiteSpace: "nowrap" }}>Open →</span>
                   </div>
-                  <p style={{ margin: 0, fontSize: "clamp(12px,1.65vh,15px)", lineHeight: 1.45, opacity: 0.8 }}>{s.text}</p>
+                  <p style={{ margin: 0, fontSize: "clamp(12px,1.65vh,15px)", lineHeight: 1.45, opacity: 0.8 }}>{portal === "customer" ? s.text.replace("whether an investor or a member of an investor's team", "whether a customer or a member of a customer's team") : s.text}</p>
                 </Link>
               ))}
             </div>

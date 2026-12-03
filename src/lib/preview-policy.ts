@@ -1,5 +1,5 @@
 export function canPreviewPage(path: string, targetIsAdmin: boolean) {
-  return ["/", "/investor", "/investor/welcome", "/investor/videos", "/investor/project", "/investor/documents", "/customer"].includes(path) || (path === "/admin" && targetIsAdmin);
+  return ["/", "/investor", "/investor/welcome", "/investor/videos", "/investor/project", "/investor/documents", "/customer", "/customer/welcome", "/customer/videos", "/customer/project", "/customer/documents"].includes(path) || (path === "/admin" && targetIsAdmin);
 }
 
 export function previewRequestAllowed(url: URL, method: string, action: string) {

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ACCESS_REFRESH_MS, accessRevision } from "@/lib/portal-access-policy";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { inPortal, portalKindOf, portalLabel, type PortalKind } from "@/lib/portal-kind";
 import { supabase } from "@/integrations/supabase/client";
 import { usePortalUser as useAuth } from "@/components/admin/UserPreviewBoundary";
 import { exitUserPreview, isUserPreview } from "@/lib/admin-preview";
@@ -32,10 +33,10 @@ export async function fetchDirectLinks(userId: string | null): Promise<DirectLin
 }
 
 /** Where a section tab should go when the person only has direct links of that kind. */
-export function sectionLinkTarget(links: DirectLink[], kind: "project" | "video" | "document"): string | null {
+export function sectionLinkTarget(links: DirectLink[], kind: "project" | "video" | "document", portal: PortalKind = "investor"): string | null {
   const mine = links.filter((l) => l.item_type === kind);
   if (!mine.length) return null;
-  return mine.length === 1 ? `/share/${mine[0].slug}` : `/investor/welcome#shared`;
+  return mine.length === 1 ? `/share/${mine[0].slug}` : `/${portal}/welcome#shared`;
 }
 
 export function niceLinkName(name: string) {
@@ -94,9 +95,11 @@ const link = { color: pearl, opacity: 0.75, textDecoration: "none" };
 
 export function PortalNav({ current, singleRow = false }: { current: Current; singleRow?: boolean }) {
   const a = usePortalAccess();
+  const portal = portalKindOf(useLocation().pathname);
+  const other: PortalKind = portal === "investor" ? "customer" : "investor";
   // A section tab shows when the section is granted, or when a direct link of that kind exists.
   const item = (key: Current, to: string, label: string, show: boolean, kind: "project" | "video" | "document") => {
-    const target = show ? to : sectionLinkTarget(a.links, kind);
+    const target = show ? inPortal(portal, to) : sectionLinkTarget(a.links, kind, portal);
     if (!target) return null;
     return key === current
       ? <span key={key} style={{ color: amber }}>{label}</span>
@@ -104,11 +107,11 @@ export function PortalNav({ current, singleRow = false }: { current: Current; si
   };
   return (
     <nav style={{ display: "flex", gap: singleRow ? 20 : 28, fontFamily: singleRow ? "Arial, Helvetica, sans-serif" : "'JetBrains Mono', ui-monospace, monospace", fontSize: singleRow ? 12 : 11, letterSpacing: singleRow ? 0 : "0.18em", textTransform: "uppercase", alignItems: "center", flexWrap: singleRow ? "nowrap" : "wrap", justifyContent: singleRow ? "center" : "flex-end", marginLeft: "auto", width: singleRow ? "max-content" : undefined }}>
-      {a.investor || !(a.project || a.videos || a.documents || a.links.length)
+      {a[portal] || !(a.project || a.videos || a.documents || a.links.length)
         ? <a href="/?public=1" style={link}>Home</a>
-        : current === "home" ? <span style={{ color: amber }}>Home</span> : <Link to="/investor/welcome" style={link}>Home</Link>}
-      {a.investor && <Link to="/investor" style={link}>Investor portal</Link>}
-      {a.investor && a.customer && <Link to="/customer" style={link}>Customer portal</Link>}
+        : current === "home" ? <span style={{ color: amber }}>Home</span> : <Link to={`/${portal}/welcome`} style={link}>Home</Link>}
+      {a[portal] && <Link to={`/${portal}`} style={link}>{portalLabel(portal)} portal</Link>}
+      {a[other] && <Link to={`/${other}`} style={link}>{portalLabel(other)} portal</Link>}
       {item("project", "/investor/project", "Project 3D Demo", a.project, "project")}
       {item("videos", "/investor/videos", "Videos", a.videos, "video")}
       {item("documents", "/investor/documents", "Documents (Data Room)", a.documents, "document")}
@@ -120,6 +123,7 @@ export function PortalNav({ current, singleRow = false }: { current: Current; si
 
 /** Full-screen notice for signed-in people who lack access to a section. */
 export function NoAccessScreen() {
+  const name = portalLabel(portalKindOf(useLocation().pathname)).toLowerCase();
   return (
     <div style={{ minHeight: "100vh", background: "var(--ef-teal)", color: pearl, fontFamily: "'General Sans', Arial, sans-serif", display: "flex", flexDirection: "column" }}>
       <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "20px clamp(16px,4vw,56px)", borderBottom: "1px solid rgba(238,234,226,0.12)" }}>
@@ -133,7 +137,7 @@ export function NoAccessScreen() {
         <div style={{ maxWidth: 560, textAlign: "center", border: `1px solid ${amber}`, borderRadius: 12, padding: "32px 28px" }}>
           <div style={{ color: amber, fontFamily: "'JetBrains Mono', monospace", fontSize: 11, letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: 12 }}>Access needed</div>
           <p style={{ fontSize: 18, lineHeight: 1.5, margin: 0 }}>
-            You're not authorized to access the investor portal or investor materials. Please reach out to the EnergyForward team to update your access.
+            You're not authorized to access the {name} portal or {name} materials. Please reach out to the EnergyForward team to update your access.
           </p>
         </div>
       </main>

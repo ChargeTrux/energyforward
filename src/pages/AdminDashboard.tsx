@@ -1118,7 +1118,7 @@ export default function AdminDashboard() {
                 </label>
                 <label className="flex items-center gap-2 font-semibold">
                   <input type="checkbox" checked={inviteCustomer} onChange={(e) => setInviteCustomer(e.target.checked)} />
-                  Customer portal
+                  Customer portal <span className="font-normal text-xs text-muted-foreground">(portal pages only)</span>
                 </label>
               </div>
               <div className="grid gap-4 md:grid-cols-3">
@@ -1459,7 +1459,7 @@ export default function AdminDashboard() {
   const [bulkMode, setBulkMode] = useState<"add" | "remove" | "delete">("add");
   const [bulkApplying, setBulkApplying] = useState(false);
   const bulkApplyingRef = useRef(false);
-  const emptyBulk = { investor: false, project: false, projectPages: [] as string[], video: false, videos: [] as string[], docs: [] as string[] };
+  const emptyBulk = { investor: false, customer: false, project: false, projectPages: [] as string[], video: false, videos: [] as string[], docs: [] as string[] };
   const [bulk, setBulk] = useState(emptyBulk);
   const [bulkDocItems, setBulkDocItems] = useState<Record<string, Selection>>({});
   const applyBulkAccess = async () => {
@@ -1491,11 +1491,12 @@ export default function AdminDashboard() {
       }
       return;
     }
-    const nothing = !bulk.investor && !bulk.project && !bulk.video && !bulk.docs.length;
+    const nothing = !bulk.investor && !bulk.customer && !bulk.project && !bulk.video && !bulk.docs.length;
     if (nothing) { toast({ title: "Tick at least one thing to change" }); return; }
     if (!window.confirm(`${add ? "Give" : "Remove"} the ticked access ${add ? "to" : "from"} ${ids.length} people? No emails will be sent.`)) return;
     for (const uid of ids) {
       if (bulk.investor) await callAdmin("set_investor", { user_id: uid, make_investor: add });
+      if (bulk.customer) await callAdmin("set_customer", { user_id: uid, make_customer: add });
       if (bulk.project) {
         if (add) {
           await callAdmin("set_project", { user_id: uid, make_project: true });
@@ -2062,9 +2063,19 @@ export default function AdminDashboard() {
                           />
                           Investor portal <span className="font-normal text-xs text-muted-foreground">(portal pages only)</span>
                         </label>
+                        <label className="flex items-center gap-2 font-semibold">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(u.is_customer)}
+                            onChange={async (e) => {
+                              await callAdmin("set_customer", { user_id: u.user_id, make_customer: e.target.checked });
+                            }}
+                          />
+                          Customer portal <span className="font-normal text-xs text-muted-foreground">(portal pages only)</span>
+                        </label>
                       </div>
                       <p className="text-xs text-muted-foreground -mt-2 mb-3">
-                        Tick <strong>Investor portal</strong> only if this person should see the investor portal pages and menu on top of the materials below.
+                        Tick <strong>Investor portal</strong> or <strong>Customer portal</strong> only if this person should see that portal's pages and menu on top of the materials below.
                         Leave it unticked if they should only open the specific materials you tick in 3A–3C.
                       </p>
                       <div className="grid gap-4 md:grid-cols-3">
@@ -2211,6 +2222,9 @@ export default function AdminDashboard() {
               {bulkMode === "add" && <>
               <label className="flex items-center gap-2 font-semibold mb-2">
                 <input type="checkbox" checked={bulk.investor} onChange={(e) => setBulk((b) => ({ ...b, investor: e.target.checked }))} /> Investor portal
+              </label>
+              <label className="flex items-center gap-2 font-semibold mb-2">
+                <input type="checkbox" checked={bulk.customer} onChange={(e) => setBulk((b) => ({ ...b, customer: e.target.checked }))} /> Customer portal
               </label>
               <div className="grid gap-4 md:grid-cols-3">
                 <div>

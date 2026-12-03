@@ -575,13 +575,13 @@ Deno.serve(async (req) => {
           for (const row of (roleRows ?? []) as Array<{ role: string }>) {
             if (row.role === "investor") userPortals.push("Investor");
             if (row.role === "video") userPortals.push("Video");
-            if (row.role === "project") userPortals.push("Project Run");
+            if (row.role === "project") userPortals.push("Project 3D Demo");
             if (row.role === "customer") userPortals.push("Customer");
           }
         }
       } catch (_) { /* fall back to default investor branding */ }
       const tpl = resetEmail({
-        name: (prof?.full_name as string | null) ?? "Investor",
+        name: (prof?.full_name as string | null) ?? "",
         resetUrl: directResetUrl((linkData?.properties as { hashed_token?: string } | undefined)?.hashed_token, actionLink),
         expirationMinutes: 60,
         portals: userPortals,

@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Customer portal mirrors the Investor portal: same story page, menu and material pages under /customer, opened only by people given Customer portal; admin tick boxes for one person and in bulk; customer-worded invitation and reset emails from the customer address. Eleven routing/email tests and sample computer checks passed; real sign-in and email delivery unverified with external authentication; preview only.
+- [ ] Confirm customer@energyforward.com delivers (blocked: no emails are sent during testing).
+
 - [x] Restore Investor homepage material tabs for admins and granted investors, including late access checks and slow catalogs; server authorization unchanged. Ten tests and sample computer/phone material navigation passed; real-account verification unavailable with external authentication, preview only.
 
 - [x] PDFs still open in the portal viewer, with yellow Download and Maximize buttons in the top bar and in the maximized view; other viewed materials stay view-only. Sample-tested on computer and phone; preview only.

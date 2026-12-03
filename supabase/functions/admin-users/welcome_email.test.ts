@@ -17,3 +17,21 @@ Deno.test("only granted sections are listed", () => {
   assert(html.includes("Profile A"));
   assertFalse(html.includes("Project 3D Demo</strong>"));
 });
+
+Deno.test("customer portal invitations say customer, never investor", () => {
+  const tpl = welcomeEmail({ ...base, name: "", portals: ["Video", "Project 3D Demo", "Customer"], investorProfiles: [{ name: "Profile A" }] });
+  assert(tpl.subject === "Your EnergyForward customer portal access is approved");
+  assert(tpl.html.includes("EnergyForward customer portal"));
+  assert(tpl.html.includes("Your customer access includes"));
+  assert(tpl.html.includes("customer@energyforward.com"));
+  assertFalse(/investor/i.test(tpl.html));
+  assertFalse(/investor/i.test(tpl.from));
+});
+
+Deno.test("investor and material-only invitations keep investor wording", () => {
+  for (const portals of [["Investor", "Customer"], ["Video"]]) {
+    const tpl = welcomeEmail({ ...base, portals });
+    assert(tpl.subject === "Your EnergyForward investor portal access is approved");
+    assert(tpl.from.includes("investor@energyforward.com"));
+  }
+});

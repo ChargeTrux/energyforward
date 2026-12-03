@@ -13,28 +13,28 @@ export const EF_ADMIN_URL = "https://energyforward-launchpad.lovable.app/custome
 /**
  * Pick the correct sender identity + footer contact email for a recipient
  * based on which portals they have access to.
- *   - Customer-only      → customer@energyforward.com
- *   - Investor (or mix)  → investor@energyforward.com
+ *   - Customer portal without Investor portal → customer@energyforward.com
+ *   - Investor portal, or materials alone     → investor@energyforward.com
  */
 export function brandingForPortals(portals?: string[] | null): {
   from: string;
   replyTo: string;
   contactEmail: string;
   relationsLabel: string;
+  /** Word used for the recipient and their portal throughout the email. */
+  audience: "Customer" | "Investor";
 } {
+  // Customer portal people get customer wording even when they also hold videos, 3D pages or documents;
+  // anyone with the Investor portal, or with materials alone, keeps investor wording.
   const list = (portals ?? []).map((p) => String(p).toLowerCase());
-  const hasInvestor = list.includes("investor") || list.includes("video") || list.includes("project run");
-  const hasCustomer = list.includes("customer");
-  if (hasCustomer && !hasInvestor) {
+  if (list.includes("customer") && !list.includes("investor")) {
     return {
-      // NOTE: customer@energyforward.com may not yet be verified at the
-      // email provider, so we send From the verified investor@ address to
-      // guarantee delivery. Reply-To still routes to the customer inbox so
-      // responses reach the right team.
-      from: EF_FROM,
+      // The sending domain is verified as a whole, so the customer address sends like the investor one.
+      from: EF_CUSTOMER_FROM,
       replyTo: EF_CUSTOMER_REPLY_TO,
       contactEmail: EF_CUSTOMER_REPLY_TO,
       relationsLabel: "Customer Relations",
+      audience: "Customer",
     };
   }
   return {
@@ -42,6 +42,7 @@ export function brandingForPortals(portals?: string[] | null): {
     replyTo: EF_REPLY_TO,
     contactEmail: EF_REPLY_TO,
     relationsLabel: "Investor Relations",
+    audience: "Investor",
   };
 }
 
@@ -167,11 +168,11 @@ export type InvestorProfileInfo = {
   drive_url?: string | null;
 };
 
-export function investorProfilesHtml(profiles?: InvestorProfileInfo[] | null): string {
+export function investorProfilesHtml(profiles?: InvestorProfileInfo[] | null, audience = "investor"): string {
   if (!profiles || profiles.length === 0) return "";
   const rows = profiles
     .map((p) => {
-      const link = `<div style="margin-top:6px;color:${MUTED};font-size:12px;">Viewable in the investor portal under “Documents”.</div>`;
+      const link = `<div style="margin-top:6px;color:${MUTED};font-size:12px;">Viewable in the ${audience} portal under “Documents”.</div>`;
 
       return `<tr><td style="padding:12px 16px;border-top:1px solid ${BORDER};font-family:Arial,Helvetica,sans-serif;">
         <div style="color:${PEARL};font-weight:700;font-size:14px;">${escapeHtml(p.name)}</div>
@@ -181,7 +182,7 @@ export function investorProfilesHtml(profiles?: InvestorProfileInfo[] | null): s
     })
     .join("");
   return `
-    <p style="margin:18px 0 8px;">Your investor access includes the following document ${profiles.length > 1 ? "profiles" : "profile"}:</p>
+    <p style="margin:18px 0 8px;">Your ${audience} access includes the following document ${profiles.length > 1 ? "profiles" : "profile"}:</p>
     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin:6px 0 4px;border:1px solid ${BORDER};border-radius:8px;background:#0d1730;">
       ${rows}
     </table>
@@ -200,7 +201,6 @@ export function welcomeEmail(args: {
   /** Customized level uses the listed email and personal entry link only. */
   emailOnly?: boolean;
 }) {
-  const name = escapeHtml(args.name || "Investor");
   const email = escapeHtml(args.email);
   const pwd = escapeHtml(args.tempPassword);
   const baseLogin = args.loginUrl || "https://energyforward.com/";
@@ -210,6 +210,8 @@ export function welcomeEmail(args: {
     : `${baseLogin}${sep}login=1&email=${encodeURIComponent(args.email)}`;
   const portals = (args.portals && args.portals.length > 0) ? args.portals : ["Investor"];
   const branding = brandingForPortals(portals);
+  const audience = branding.audience.toLowerCase();
+  const name = escapeHtml(args.name || branding.audience);
   const portalsHtml = portals
     .map(
       (p) =>
@@ -225,17 +227,17 @@ export function welcomeEmail(args: {
   const folders = (args.investorProfiles ?? []).map((p) => p.name).filter(Boolean);
   const items: { title: string; text: string }[] = [];
   if (lower.some((p) => p.includes("project"))) items.push({ title: "Project 3D Demo", text: "A 3D animated simulation of one 24-hour period of the EnergyForward loop, following energy from the solar project through the EnergyHub and EnergyPort to the customer's vehicles. A guided tour walks you through the full day in a few minutes, so you can see how the whole system fits together before reading anything else." });
-  if (lower.some((p) => p.includes("video"))) items.push({ title: "Videos", text: "Short video overviews of the EnergyForward business, from the introduction of the company through each part of the model. These are built to bring a new reader, whether an investor or a member of an investor's team, up to speed on EnergyForward quickly. They make the written materials in the data room easier to work through." });
+  if (lower.some((p) => p.includes("video"))) items.push({ title: "Videos", text: `Short video overviews of the EnergyForward business, from the introduction of the company through each part of the model. These are built to bring a new reader, whether ${audience === "customer" ? "a customer or a member of a customer's team" : "an investor or a member of an investor's team"}, up to speed on EnergyForward quickly. They make the written materials in the data room easier to work through.` });
   if (folders.length) items.push({ title: "Documents (Data Room)", text: `You have been granted access to the following folder(s): <strong style="color:${PEARL};">${folders.map(escapeHtml).join(", ")}</strong>. The data room holds narrative documents, memos, financial models and other due diligence materials.` });
   const itemsHtml = items.length
-    ? `<p style="margin:0 0 8px;"><strong style="color:${PEARL};">Your investor access includes:</strong></p>
+    ? `<p style="margin:0 0 8px;"><strong style="color:${PEARL};">Your ${audience} access includes:</strong></p>
       ${items.map((it, i) => `<p style="margin:0 0 14px;"><strong style="color:${AMBER};">${i + 1}. ${it.title}</strong><br/>${it.title === "Documents (Data Room)" ? it.text : escapeHtml(it.text)}</p>`).join("")}
       ${items.length > 1 ? `<p style="margin:0 0 14px;"><strong style="color:${PEARL};">Suggested viewing order</strong><br/>We suggest working through your materials in the order they are listed above. Each item builds on the one before it and makes the next easier to understand.</p>` : ""}`
     : `<div style="margin:6px 0 16px;">${portalsHtml}</div>`;
   void portalSentence;
   const body = `
     <p style="margin:0 0 14px;">Dear ${name},</p>
-    <p style="margin:0 0 14px;">Welcome to EnergyForward. Your access request has been reviewed and approved. You are now authorized to access the following through the EnergyForward investor portal.</p>
+    <p style="margin:0 0 14px;">Welcome to EnergyForward. Your access request has been reviewed and approved. You are now authorized to access the following through the EnergyForward ${audience} portal.</p>
     ${itemsHtml}
     <p style="margin:0 0 10px;"><strong style="color:${PEARL};">Signing in</strong><br/>${args.emailOnly ? "Open your personal portal link below and type the email address shown here. No password is needed, and you will not be asked to set one. This link expires in two weeks." : args.permanentPassword ? "Use the credentials below to sign in. You can change your password at any time with “Forgot password” on the sign-in screen." : "Use the credentials below to sign in for the first time. On your first sign-in you will be prompted to set a new password of your own; the temporary password below is for that first sign-in only."} Once you are logged in, you will see only the materials you have been granted.</p>
     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin:6px 0 4px;border:1px solid ${BORDER};border-radius:8px;background:#0d1730;">
@@ -258,7 +260,7 @@ export function welcomeEmail(args: {
     </div>
   `;
   return {
-    subject: "Your EnergyForward investor portal access is approved",
+    subject: `Your EnergyForward ${audience} portal access is approved`,
     html: shell({
       preheader: "Your EnergyForward access has been approved.",
       heading: "Your EnergyForward access is approved",
@@ -289,19 +291,19 @@ export function resetEmail(args: {
   portals?: string[];
   investorProfiles?: InvestorProfileInfo[] | null;
 }) {
-  const name = escapeHtml(args.name || "Investor");
   const minutes = args.expirationMinutes ?? 60;
   const branding = brandingForPortals(args.portals);
+  const name = escapeHtml(args.name || branding.audience);
   const body = `
     <p style="margin:0 0 14px;">Dear ${name},</p>
-    <p style="margin:0 0 14px;">We received a request to reset the password for your Energy Forward Investor Portal account. Click the button below to set a new password.</p>
+    <p style="margin:0 0 14px;">We received a request to reset the password for your Energy Forward ${branding.audience} Portal account. Click the button below to set a new password.</p>
     <p style="margin:0 0 14px;color:${MUTED};font-size:13px;">This link will expire in approximately ${minutes} minutes for your security.</p>
-    ${investorProfilesHtml(args.investorProfiles)}
+    ${investorProfilesHtml(args.investorProfiles, branding.audience.toLowerCase())}
   `;
   return {
     subject: "Reset Your Energy Forward Password",
     html: shell({
-      preheader: "Reset your Energy Forward Investor Portal password.",
+      preheader: `Reset your Energy Forward ${branding.audience} Portal password.`,
       heading: "Reset your password",
       bodyHtml: body,
       ctaLabel: "Reset Password",

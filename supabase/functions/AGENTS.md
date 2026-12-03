@@ -4,3 +4,4 @@
 - Portal entry expiry uses one shared fourteen-day helper; admin expiry edits preserve the slug, because copied links must keep working with current permissions.
 - Use one generic portal URL with account-keyed credentials and expiry; never insert link rows on copy, because repeated copying must not multiply entries.
 - Permanent deletion runs transactional record/link-membership cleanup before auth deletion, preserving other recipients; report failures so recreated emails never regain old history.- In `investor-drive`, a Drive failure (anything but 404) answers 503 and is never treated as a denial; only a confirmed "outside the grant" answers 403, because the portal closes open documents on 4xx and a busy Drive must not look like revoked access.
+- Email wording and sender follow `brandingForPortals`: Customer portal without Investor portal means customer wording and address; anyone else keeps investor wording, because customers must never read investor text.

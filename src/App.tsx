@@ -22,7 +22,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { UserPreviewBoundary } from "@/components/admin/UserPreviewBoundary";
 import { fetchDirectLinks } from "@/components/PortalNav";
 import { exitUserPreview, isUserPreview } from "@/lib/admin-preview";
-import { portalHomePath } from "@/lib/portal-home";
+import { signedInDestination } from "@/lib/portal-home";
 
 // Only administrators need the admin page, so everyone else never downloads it.
 const AdminDashboard = lazy(() => import("@/pages/AdminDashboard"));
@@ -92,11 +92,8 @@ function AppContent() {
         }
         const roles = new Set((data ?? []).map((r) => r.role as string));
         const onVideos = location.pathname === '/investor/videos';
-        if (roles.has('admin')) navigate('/admin', { replace: true });
-        else if (roles.has('investor')) navigate(portalHomePath(true), { replace: true });
-        else if (roles.has('project')) navigate('/investor/welcome', { replace: true });
-        else if (roles.has('video')) navigate(onVideos ? '/investor/videos' : '/investor/welcome', { replace: true });
-        else if (roles.has('customer')) navigate('/customer', { replace: true });
+        const destination = signedInDestination(roles, onVideos ? '/investor/videos' : null);
+        if (destination) navigate(destination, { replace: true });
         else {
           if (await hasAnyMaterial(session.user.id)) navigate('/investor/welcome', { replace: true });
           else await supabase.auth.signOut();
@@ -165,12 +162,9 @@ function AppContent() {
         const roles = new Set((rolesData ?? []).map((r) => r.role as string));
         const currentVideoUrl = window.location.pathname === '/investor/videos'
           ? `${window.location.pathname}${window.location.search}`
-          : '/investor/videos';
-        if (roles.has('admin')) navigate('/admin');
-        else if (roles.has('investor')) navigate(portalHomePath(true));
-        else if (roles.has('project')) navigate('/investor/welcome');
-        else if (roles.has('video')) navigate(window.location.pathname === '/investor/videos' ? currentVideoUrl : '/investor/welcome');
-        else if (roles.has('customer')) navigate('/customer');
+          : null;
+        const destination = signedInDestination(roles, currentVideoUrl);
+        if (destination) navigate(destination);
         else {
           navigate((await hasAnyMaterial(session.user.id)) ? '/investor/welcome' : '/');
         }
@@ -196,6 +190,7 @@ function AppContent() {
   const isEFRoute =
     path === "/" ||
     path === "/customer" ||
+    path.startsWith("/customer/") ||
     path === "/investor" ||
     path === "/investor/videos" ||
     path === "/investor/project" ||
@@ -224,6 +219,10 @@ function AppContent() {
         <Route path="/investor/project" element={<ProjectRun />} />
         <Route path="/investor/welcome" element={<PortalWelcome />} />
         <Route path="/investor/documents" element={<DocumentsPage />} />
+        <Route path="/customer/videos" element={<InvestorVideos />} />
+        <Route path="/customer/project" element={<ProjectRun />} />
+        <Route path="/customer/welcome" element={<PortalWelcome />} />
+        <Route path="/customer/documents" element={<DocumentsPage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/home-v1" element={<Home />} />
         <Route path="/signout" element={<SignOutRoute onLogout={handleLogout} />} />

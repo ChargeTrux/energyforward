@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { portalKindOf } from "@/lib/portal-kind";
 import { supabase } from "@/integrations/supabase/client";
 import { usePortalAccess } from "@/components/PortalNav";
 import { DocsTree, type DocFile } from "@/components/DocsTree";
@@ -55,9 +56,10 @@ export function PortalSidebar({ current, children, onOpenDoc, activeDocId }: Sid
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [access.videos, access.project, access.revision, current]);
 
+  const portal = portalKindOf(useLocation().pathname);
   const sections: { key: Section; label: string; show: boolean; href?: (id: string) => string }[] = [
-    { key: "project", label: "Project 3D Demo", show: access.project, href: (id) => `/investor/project?page=${encodeURIComponent(id)}` },
-    { key: "videos", label: "Videos", show: access.videos, href: (id) => `/investor/videos?video=${encodeURIComponent(id)}` },
+    { key: "project", label: "Project 3D Demo", show: access.project, href: (id) => `/${portal}/project?page=${encodeURIComponent(id)}` },
+    { key: "videos", label: "Videos", show: access.videos, href: (id) => `/${portal}/videos?video=${encodeURIComponent(id)}` },
     { key: "documents", label: "Documents (Data Room)", show: access.documents },
   ];
 

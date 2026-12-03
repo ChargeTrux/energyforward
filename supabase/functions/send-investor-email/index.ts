@@ -199,11 +199,20 @@ Deno.serve(async (req) => {
       displayName = (prof?.full_name as string | null) ?? "";
     }
 
+    // Without a named portal, the person's own roles decide customer or investor wording.
+    let portals: string[] | undefined = portalParam ? [portalParam] : undefined;
+    if (!portals) {
+      const { data: prof } = await admin.from("profiles").select("user_id").eq("email", email).maybeSingle();
+      if (prof?.user_id) {
+        const { data: roleRows } = await admin.from("user_roles").select("role").eq("user_id", prof.user_id);
+        portals = ((roleRows ?? []) as Array<{ role: string }>).map((r) => r.role);
+      }
+    }
     const tpl = resetEmail({
-      name: displayName || "Investor",
+      name: displayName || "",
       resetUrl: directResetUrl((data?.properties as { hashed_token?: string } | undefined)?.hashed_token, actionLink),
       expirationMinutes: 60,
-      portals: portalParam ? [portalParam] : undefined,
+      portals,
     });
     const result = await sendBrandedEmail(RESEND_API_KEY, {
       to: email,

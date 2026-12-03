@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { ChevronRight, X } from "lucide-react";
+import { useLocation } from "react-router-dom";
+import { portalKindOf, portalLabel } from "@/lib/portal-kind";
 import { PortalSidebar, type SidebarProps } from "@/components/PortalSidebar";
 
 const teal = "var(--ef-teal)";
@@ -21,6 +23,7 @@ export function PortalDrawer(p: SidebarProps & { defaultOpen?: boolean; pinned?:
 }
 
 function PortalDrawerInner({ defaultOpen = false, pinned = false, ...props }: SidebarProps & { defaultOpen?: boolean; pinned?: boolean }) {
+  const { pathname } = useLocation();
   const [open, setOpenRaw] = useState(pinned && lastOpen !== null ? lastOpen : defaultOpen || pinned);
   const setOpen = (v: boolean) => { if (pinned) lastOpen = v; setOpenRaw(v); };
   // Pinned: the menu stays beside the page (content shifts right) until closed with X.
@@ -42,11 +45,12 @@ function PortalDrawerInner({ defaultOpen = false, pinned = false, ...props }: Si
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const audience = portalLabel(portalKindOf(pathname));
   return (
     <>
       <button
         type="button"
-        aria-label="Open investor materials"
+        aria-label={`Open ${audience.toLowerCase()} materials`}
         onClick={() => setOpen(true)}
         style={{
           position: "fixed", left: 0, top: "50%", zIndex: 85, transform: `translate(${open ? "-100%" : "0"}, -50%)`,
@@ -55,7 +59,7 @@ function PortalDrawerInner({ defaultOpen = false, pinned = false, ...props }: Si
           display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6,
         }}
       >
-        <span style={{ writingMode: "vertical-rl", fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase" }}>Investor Materials</span>
+        <span style={{ writingMode: "vertical-rl", fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase" }}>{audience} Materials</span>
         <ChevronRight size={16} />
       </button>
 
@@ -77,7 +81,7 @@ function PortalDrawerInner({ defaultOpen = false, pinned = false, ...props }: Si
         }}
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "18px 18px 12px", borderBottom: "1px solid rgba(238,234,226,0.12)" }}>
-          <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, letterSpacing: "0.16em", textTransform: "uppercase", color: amber }}>Investor Materials</span>
+          <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, letterSpacing: "0.16em", textTransform: "uppercase", color: amber }}>{audience} Materials</span>
           <button type="button" aria-label="Close menu" onClick={() => setOpen(false)} style={{ background: "none", border: "none", color: pearl, cursor: "pointer" }}><X size={20} /></button>
         </div>
         <div style={{ flex: 1, overflowY: "auto", padding: "14px 16px" }}>

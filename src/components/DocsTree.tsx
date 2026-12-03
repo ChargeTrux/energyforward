@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { portalKindOf } from "@/lib/portal-kind";
 import { ChevronDown, ChevronRight, FileText, Folder, FolderOpen } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { niceName } from "@/lib/nice-name";
@@ -44,6 +45,7 @@ const treeCache: { tree: Record<string, Node[]>; expanded: Set<string>; ready: b
 
 export function DocsTree({ onOpenFile, activeFileId, onFiles, initialProfileId, initialFolderId }: { onOpenFile?: (profileId: string, f: DocFile) => void; activeFileId?: string | null; onFiles?: (files: Node[]) => void; initialProfileId?: string; initialFolderId?: string }) {
   const navigate = useNavigate();
+  const portal = portalKindOf(useLocation().pathname);
   const [tree, setTree] = useState<Record<string, Node[]>>({});
   const [expanded, setExpanded] = useState<Set<string>>(treeCache.expanded);
   const [loadingKeys, setLoadingKeys] = useState<Set<string>>(new Set());
@@ -113,7 +115,7 @@ export function DocsTree({ onOpenFile, activeFileId, onFiles, initialProfileId, 
 
   const open = (n: Node) => {
     if (onOpenFile) onOpenFile(n.profileId, n);
-    else navigate(`/investor/documents?${new URLSearchParams({ profile: n.profileId, file: n.id, name: n.name, mime: n.mimeType })}`);
+    else navigate(`/${portal}/documents?${new URLSearchParams({ profile: n.profileId, file: n.id, name: n.name, mime: n.mimeType })}`);
   };
 
   const render = (key: string, depth: number): React.ReactNode =>

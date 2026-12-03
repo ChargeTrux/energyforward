@@ -4,6 +4,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { fetchPage } from "@/pages/ProjectRun";
 import { loadPortalMaterials, type PortalMaterials } from "@/lib/portal-materials";
 import { isPortalMaterialPath } from "@/lib/portal-material-path";
+import { inPortal, portalLabel, type PortalKind } from "@/lib/portal-kind";
 import { notifyActivity } from "@/lib/notifyActivity";
 import { PlayCircle } from "lucide-react";
 import { usePortalUser as useAuth } from "@/components/admin/UserPreviewBoundary";
@@ -45,7 +46,6 @@ export function EFFrame({ src, title }: { src: string; title: string }) {
 }
 
 export const LandingStealth = () => <EFFrame src="/ef-assets/site/index.html" title="energyforward · in stealth" />;
-export const CustomerPortal = () => <EFFrame src="/ef-assets/site/customer/index.html" title="energyforward · customer portal" />;
 const PORTAL_PAGE = "/ef-assets/series-a";
 const PORTAL_PAGE_FILES = [
   `${PORTAL_PAGE}/index.html`,
@@ -56,18 +56,20 @@ const PORTAL_PAGE_FILES = [
   `${PORTAL_PAGE}/assets/img/film-la-night-highway.webp`,
 ];
 
-export const InvestorPortal = () => {
+/** The Investor and Customer portals show the same story page; each opens only for people given that portal. */
+const StoryPortal = ({ kind }: { kind: PortalKind }) => {
   const { user, loading } = useAuth();
   const access = usePortalAccess();
   const navigate = useNavigate();
   const materials = useRef<{ key: string; load: Promise<PortalMaterials> } | null>(null);
   const userId = user?.id;
-  const { ready, revision, investor, project, videos, documents } = access;
+  const { ready, revision, project, videos, documents } = access;
+  const allowed = access[kind];
 
   // The page inside the frame gets its 3D tours, videos and documents only through this bridge,
   // which uses the same signed-in, permission-checked requests as the material pages.
   useEffect(() => {
-    if (!userId || !ready || !investor) return;
+    if (!userId || !ready || !allowed) return;
     const key = `${userId}:${revision}`;
     const materialsNow = () => {
       if (materials.current?.key !== key) materials.current = { key, load: loadPortalMaterials({ project, videos, documents }) };
@@ -87,12 +89,13 @@ export const InvestorPortal = () => {
         }
         return html;
       },
-      open: (path: unknown) => { if (isPortalMaterialPath(path)) navigate(path); },
+      // The page writes its links for the Investor portal; they open the same page in this portal.
+      open: (path: unknown) => { if (isPortalMaterialPath(path)) navigate(inPortal(kind, path)); },
     };
     (window as unknown as { EF_PORTAL?: typeof bridge }).EF_PORTAL = bridge;
     window.dispatchEvent(new Event("ef-portal-ready"));
     return () => { delete (window as unknown as { EF_PORTAL?: typeof bridge }).EF_PORTAL; };
-  }, [userId, ready, revision, investor, project, videos, documents, navigate]);
+  }, [userId, ready, revision, allowed, kind, project, videos, documents, navigate]);
 
   // Fetch the page's own files while sign-in and access are still being checked, so the frame opens from the browser cache.
   useEffect(() => {
@@ -112,14 +115,16 @@ export const InvestorPortal = () => {
 
   if (loading || (user && !access.ready)) return <div className="min-h-screen grid place-items-center">Loading…</div>;
   if (!user) return <Navigate to="/?login=1" replace />;
-  if (!access.investor) return <Navigate to="/investor/welcome" replace />;
+  if (!allowed) return <Navigate to="/investor/welcome" replace />;
 
   return <>
-    <EFFrame key={access.revision} src="/ef-assets/series-a/index.html" title="EnergyForward · Investor portal" />
+    <EFFrame key={access.revision} src="/ef-assets/series-a/index.html" title={`EnergyForward · ${portalLabel(kind)} portal`} />
     <PortalDrawer />
     <div className="investor-bottom-menu">
       <PortalNav current="home" singleRow />
     </div>
   </>;
 };
+export const InvestorPortal = () => <StoryPortal kind="investor" />;
+export const CustomerPortal = () => <StoryPortal kind="customer" />;
 export const ContactPage = () => <EFFrame src="/ef-assets/site/contact/index.html" title="energyforward · contact" />;
