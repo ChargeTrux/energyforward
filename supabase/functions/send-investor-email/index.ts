@@ -1,3 +1,4 @@
+import { recordSentEmail } from "../_shared/sent-email-log.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import {
   accessRequestEmail,
@@ -206,6 +207,10 @@ Deno.serve(async (req) => {
       console.error("Resend error:", result.error);
       // Still return ok to avoid email enumeration.
       return json({ ok: true });
+    }
+    {
+      const { data: who } = await admin.from("profiles").select("user_id").eq("email", email).maybeSingle();
+      await recordSentEmail(admin, { userId: (who as { user_id?: string } | null)?.user_id, email, kind: "reset", subject: tpl.subject, sender: tpl.from, link: `${DEFAULT_APP_ORIGIN}/reset-password` });
     }
     return json({ ok: true, id: result.id });
   }

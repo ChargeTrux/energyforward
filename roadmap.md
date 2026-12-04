@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Admin additions only (existing links, sign-in and emails untouched): tick boxes to show Investor / Customer / Admin people; record of each invitation/reset email with its link per person; time on portal per person and page in the audit.
+- [x] Admin additions only (existing links, sign-in and emails untouched): Show only Investor / Customer / Admin tick boxes; per-person record of invitation, welcome and reset emails with their link (reset codes and passwords never saved); time on portal per person and page in the audit. Rule tests pass and email services redeployed; not checked on screen with a signed-in admin, no emails sent; preview only.
 
 - [x] Customer portal mirrors the Investor portal: same story page, menu and material pages under /customer, opened only by people given Customer portal; admin tick boxes for one person and in bulk; customer-worded invitation and reset emails from the customer address. Eleven routing/email tests and sample computer checks passed; real sign-in and email delivery unverified with external authentication; preview only.
 - [ ] Confirm customer@energyforward.com delivers (blocked: no emails are sent during testing).

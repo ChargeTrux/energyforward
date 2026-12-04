@@ -646,6 +646,43 @@ export type Database = {
         }
         Relationships: []
       }
+      sent_emails: {
+        Row: {
+          email: string
+          id: string
+          kind: string
+          link: string | null
+          sender: string | null
+          sent_at: string
+          sent_by: string | null
+          subject: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          email: string
+          id?: string
+          kind: string
+          link?: string | null
+          sender?: string | null
+          sent_at?: string
+          sent_by?: string | null
+          subject?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          email?: string
+          id?: string
+          kind?: string
+          link?: string | null
+          sender?: string | null
+          sent_at?: string
+          sent_by?: string | null
+          subject?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       share_link_views: {
         Row: {
           id: string

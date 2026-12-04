@@ -19,6 +19,7 @@ test("permanent deletion requires complete record cleanup and never reports succ
     },
     from(table: string) {
       const q: any = {}; q.select = q.eq = q.maybeSingle = () => q;
+      q.delete = () => { events.push(`delete:${table}`); return q; };
       q.then = (resolve: any) => Promise.resolve({ data: table === "user_roles" ? [{ role: "admin" }] : { email: "old@example.com" }, error: null }).then(resolve);
       return q;
     },
@@ -40,7 +41,7 @@ test("permanent deletion requires complete record cleanup and never reports succ
     const response = await call();
     expect(response.status).toBe(200);
     expect((await response.json()).ok).toBe(true);
-    expect(events).toEqual(["cleanup", "auth"]);
+    expect(events).toEqual(["cleanup", "delete:sent_emails", "delete:sent_emails", "auth"]);
     expect(exists).toBe(false);
   } finally { globals.Deno = old; mock.restore(); }
 });

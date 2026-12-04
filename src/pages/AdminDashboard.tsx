@@ -5,7 +5,7 @@ import { portalLinkStatus } from "@/lib/portal-link-expiry";
 import { ActivityMap } from "@/components/admin/ActivityMap";
 import type React from "react";
 import { type ComponentProps, useEffect, useMemo, useRef, useState } from "react";
-import { activityInRange, userAccessStatus, type ActivityPreset } from "@/lib/admin-activity";
+import { activityInRange, matchesPortalFilter, summarizePortalTime, userAccessStatus, type ActivityPreset, type PortalFilter } from "@/lib/admin-activity";
 import { investorRoleChange, materialRoles } from "@/lib/portal-access-policy";
 import { deleteSelectedAccounts, removeSelectedAccess } from "@/lib/bulk-access";
 import { PORTAL_SIGN_IN_URL } from "@/lib/portal-sign-in";
@@ -313,6 +313,12 @@ export default function AdminDashboard() {
     } catch { toast({ title: "Could not copy link", description: PORTAL_SIGN_IN_URL, variant: "destructive" }); }
   };
   const [accessSearch, setAccessSearch] = useState("");
+  const [portalFilter, setPortalFilter] = useState<PortalFilter[]>([]);
+  const [sentEmails, setSentEmails] = useState<{ id: string; user_id: string | null; email: string; kind: string; subject: string | null; sender: string | null; link: string | null; sent_at: string }[]>([]);
+  const loadSentEmails = async () => {
+    const { data, error } = await supabase.from("sent_emails").select("id,user_id,email,kind,subject,sender,link,sent_at").order("sent_at", { ascending: false }).limit(1000);
+    if (!error) setSentEmails(data ?? []);
+  };
   const [accessStatusFilter, setAccessStatusFilter] = useState<"all" | "active" | "success" | "pending" | "neutral" | "issue" | "links">("all");
   const [accessSort, setAccessSort] = useState<"name" | "activity" | "status" | "added">("activity");
   const accessListRef = useRef<HTMLDivElement>(null);
@@ -392,6 +398,7 @@ export default function AdminDashboard() {
 
   const load = async () => {
     void loadPortalLinks();
+    void loadSentEmails();
     if (!namesSynced && !isUserPreview) {
       namesSynced = true;
       // Pull current Drive folder names into the portal, then refresh.
@@ -418,7 +425,7 @@ export default function AdminDashboard() {
           .select("*")
           .order("login_at", { ascending: false })
           .limit(1000),
-        supabase.from("page_views").select("user_id, session_id, path, duration_seconds"),
+        supabase.from("page_views").select("user_id, session_id, path, duration_seconds").order("entered_at", { ascending: false }),
         supabase.from("email_signups").select("id, name, email, created_at, service_type").order("created_at", { ascending: false }),
         supabase.from("contact_submissions").select("*").order("created_at", { ascending: false }),
         supabase.from("investor_profiles").select("*").order("sort_order"),
@@ -631,6 +638,7 @@ export default function AdminDashboard() {
     const statusRank: Record<string, number> = { active: 0, success: 1, pending: 2, neutral: 3, issue: 4 };
     const rows = profiles
       .filter((u) => `${u.full_name ?? ""} ${u.email}`.toLowerCase().includes(search))
+      .filter((u) => matchesPortalFilter(u, portalFilter))
       .filter((u) => accessStatusFilter === "all"
         || (accessStatusFilter === "links"
           ? shareLinks.some((l) => l.user_id === u.user_id || (l.recipient_email ?? "").toLowerCase() === u.email.toLowerCase())
@@ -653,7 +661,7 @@ export default function AdminDashboard() {
       return byName;
     });
     return rows;
-  }, [profiles, shareLinks, accessSearch, accessStatusFilter, accessStatuses, accessSort, lastLogins, recentActivity]);
+  }, [profiles, shareLinks, accessSearch, portalFilter, accessStatusFilter, accessStatuses, accessSort, lastLogins, recentActivity]);
 
   // Direct links that belong to a portal user (by account or by recipient email).
   const linksForUser = (userId: string, email: string) =>
@@ -662,6 +670,7 @@ export default function AdminDashboard() {
   // People who only have a personal link (no portal account) — shown in the Investor & user manager.
   const linkRecipients = useMemo(() => {
     if (accessStatusFilter !== "all" && accessStatusFilter !== "links") return [];
+    if (portalFilter.length) return []; // link-only people hold no portal
     const accountEmails = new Set(profiles.map((p) => p.email.toLowerCase()));
     const byEmail = new Map<string, LinkRow[]>();
     for (const l of shareLinks) {
@@ -679,7 +688,7 @@ export default function AdminDashboard() {
       }))
       .filter((r) => `${r.name} ${r.email}`.toLowerCase().includes(search))
       .sort((a, b) => a.name.localeCompare(b.name) || a.email.localeCompare(b.email));
-  }, [shareLinks, profiles, accessSearch, accessStatusFilter]);
+  }, [shareLinks, profiles, accessSearch, accessStatusFilter, portalFilter]);
 
   const filteredActivity = useMemo(() => {
     const search = activitySearch.trim().toLowerCase();
@@ -693,6 +702,8 @@ export default function AdminDashboard() {
         .includes(search);
     });
   }, [activity, activityPreset, activityUser, activitySearch, fromDate, toDate]);
+
+  const portalTime = useMemo(() => summarizePortalTime(filteredActivity), [filteredActivity]);
 
   const filteredContentViews = useMemo(() => {
     const search = activitySearch.trim().toLowerCase();
@@ -1862,6 +1873,15 @@ export default function AdminDashboard() {
               <SelectItem value="added">Sort: Newest sign-up</SelectItem>
             </SelectContent>
           </Select>
+          <fieldset className="flex flex-wrap items-center gap-3 text-sm" aria-label="Show only">
+            <span className="font-semibold">Show only:</span>
+            {([["investor", "Investor"], ["customer", "Customer"], ["admin", "Admin"]] as [PortalFilter, string][]).map(([kind, label]) => (
+              <label key={kind} className="flex items-center gap-1.5 cursor-pointer select-none">
+                <input type="checkbox" checked={portalFilter.includes(kind)} onChange={(e) => setPortalFilter((current) => e.target.checked ? [...current, kind] : current.filter((k) => k !== kind))} />
+                {label}
+              </label>
+            ))}
+          </fieldset>
           <span className="text-sm text-muted-foreground">{visibleAccessProfiles.length} users</span>
           <div className="flex flex-wrap items-center gap-2 ml-auto">
             <Button size="sm" variant="outline" className="ef-ghost-btn" onClick={() => setExpandedUsers((current) => new Set([...current, ...visibleAccessProfiles.map((u) => u.user_id)]))}>Expand all</Button>
@@ -1967,6 +1987,26 @@ export default function AdminDashboard() {
                     </div>
                     <div id={`access-${u.user_id}`} hidden={!expanded}>
                     {portalLinksError ? <p role="alert" className="text-destructive p-3">Could not load portal links. <Button variant="outline" size="sm" onClick={() => void loadPortalLinks()}>Retry</Button></p> : <UserPortalLinks links={userPortalLinks} onChanged={loadPortalLinks} />}
+                    <section className="ef-user-section ef-section--activity text-sm">
+                      <h3 className="ef-subsection-title">Emails sent to this person</h3>
+                      {(() => {
+                        const mine = sentEmails.filter((m) => m.user_id === u.user_id || m.email === u.email.toLowerCase());
+                        if (!mine.length) return <p className="text-muted-foreground">No emails recorded yet. Emails sent from now on are listed here with the link they contained.</p>;
+                        return (
+                          <ul className="space-y-2">
+                            {mine.map((m) => (
+                              <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                <span className="font-semibold">{m.kind === "reset" ? "Password reset" : m.kind === "welcome" ? "Welcome invite" : "Invitation"}</span>
+                                <span className="text-muted-foreground">{formatCompact(m.sent_at)}{m.sender ? ` · from ${m.sender.replace(/^.*<|>$/g, "")}` : ""}</span>
+                                {m.link && <a href={m.link} target="_blank" rel="noopener noreferrer" className="underline break-all">{m.link}</a>}
+                                {m.link && <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(m.link ?? ""); toast({ title: "Link copied" }); }}><Copy className="w-4 h-4 mr-2" />Copy</Button>}
+                                {m.kind === "reset" && <span className="text-xs text-muted-foreground">The one-time code in a reset link is not saved, so this opens the reset page without it.</span>}
+                              </li>
+                            ))}
+                          </ul>
+                        );
+                      })()}
+                    </section>
                     <section className="ef-user-section ef-section--activity">
                       <h3 className="ef-subsection-title">1 · Admin notifications</h3>
                       <ActivityAlertToggle userId={u.user_id} />
@@ -3118,6 +3158,39 @@ export default function AdminDashboard() {
                     })}
                     {filteredContentViews.length === 0 && (
                       <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">No video or document views match the selected filters.</TableCell></TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </div>
+          )}
+
+          {activityType === "logins" && (
+            <div className="rounded-md border overflow-hidden">
+              <h3 className="px-4 py-2 text-sm font-semibold">Time on portal per person</h3>
+              <div className="max-h-[18rem] overflow-y-auto always-scrollbar">
+                <Table className="w-full">
+                  <TableHeader className="sticky top-0 z-20 bg-card [&_th]:bg-card">
+                    <TableRow>
+                      <TableHead>Person</TableHead>
+                      <TableHead>Sign-ins</TableHead>
+                      <TableHead>Last sign-in</TableHead>
+                      <TableHead>Total time</TableHead>
+                      <TableHead>Time on each page</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {portalTime.map((p) => (
+                      <TableRow key={p.user_id}>
+                        <TableCell><span className="block font-semibold">{p.full_name || "—"}</span><span className="block text-xs text-muted-foreground">{p.email}</span></TableCell>
+                        <TableCell>{p.visits}</TableCell>
+                        <TableCell className="whitespace-nowrap">{formatCompact(p.last_login)}</TableCell>
+                        <TableCell className="whitespace-nowrap font-semibold">{formatDuration(p.total_seconds)}</TableCell>
+                        <TableCell className="text-sm">{p.pages.length ? p.pages.map((pg) => `${pg.name}: ${formatDuration(pg.seconds)}`).join(" · ") : "—"}</TableCell>
+                      </TableRow>
+                    ))}
+                    {portalTime.length === 0 && (
+                      <TableRow><TableCell colSpan={5} className="py-6 text-center text-muted-foreground">No sign-ins match the selected filters.</TableCell></TableRow>
                     )}
                   </TableBody>
                 </Table>

@@ -1,5 +1,6 @@
 import { findExistingAccount, normalizeAccountEmail } from "../_shared/account-lookup.ts";
 import { GENERIC_PORTAL_URL, ensurePortalAccountEntry } from "../_shared/portal-account-entry.ts";
+import { recordSentEmail } from "../_shared/sent-email-log.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import {
   welcomeEmail,
@@ -342,7 +343,10 @@ Deno.serve(async (req) => {
             replyTo: tpl.replyTo,
           });
           if (!r.ok) return json({ error: "Account created, but the welcome email could not be sent. Please try again." }, 502);
-          else await admin.from("profiles").update({ invite_sent_at: new Date().toISOString() }).eq("user_id", newUserId);
+          else {
+            await admin.from("profiles").update({ invite_sent_at: new Date().toISOString() }).eq("user_id", newUserId);
+            await recordSentEmail(admin, { userId: newUserId, email, kind: "invitation", subject: tpl.subject, sender: tpl.from, link: loginDestination, sentBy: userData.user.id });
+          }
         }
       }
 
@@ -443,7 +447,10 @@ Deno.serve(async (req) => {
         const loginUrl = GENERIC_PORTAL_URL;
         const tpl = welcomeEmail({ name: fullName, email, tempPassword, loginUrl, portals, investorProfiles: grantedProfiles, permanentPassword: !!customPwd });
         const r = await sendBrandedEmail(RESEND_API_KEY, { to: email, subject: tpl.subject, html: tpl.html, from: tpl.from, replyTo: tpl.replyTo });
-        if (r.ok) await admin.from("profiles").update({ invite_sent_at: new Date().toISOString(), is_active: true }).eq("user_id", uid);
+        if (r.ok) {
+          await admin.from("profiles").update({ invite_sent_at: new Date().toISOString(), is_active: true }).eq("user_id", uid);
+          await recordSentEmail(admin, { userId: uid, email, kind: "welcome", subject: tpl.subject, sender: tpl.from, link: loginUrl, sentBy: userData.user.id });
+        }
         results.push({ user_id: uid, email, ok: r.ok, message: r.ok ? "Invite sent" : String(r.error) });
       }
       const sent = results.filter((r) => r.ok).length;
@@ -598,6 +605,10 @@ Deno.serve(async (req) => {
         return json({ error: r.error ?? "Email service did not accept the reset email. Please retry." }, 502);
       }
       console.log("Reset email accepted", { message_id: r.id });
+      {
+        const { data: who } = await admin.from("profiles").select("user_id").eq("email", email).maybeSingle();
+        await recordSentEmail(admin, { userId: (who as { user_id?: string } | null)?.user_id, email, kind: "reset", subject: tpl.subject, sender: tpl.from, link: getResetRedirectUrl(), sentBy: userData.user.id });
+      }
       return json({ ok: true, email_sent: true, message_id: r.id });
     }
 
@@ -622,6 +633,10 @@ Deno.serve(async (req) => {
       const targetEmail = normalizeAccountEmail(target?.user?.email ?? profile?.email ?? "");
       const { error: cleanupError } = await admin.rpc("cleanup_deleted_portal_account", { _user_id: user_id, _email: targetEmail });
       if (cleanupError) return json({ error: "Account deletion stopped because related records could not be removed. Please retry deletion." }, 500);
+      // Sent-email history goes with the account so a recreated email never regains it.
+      const { error: sentIdError } = await admin.from("sent_emails").delete().eq("user_id", user_id);
+      const { error: sentMailError } = targetEmail ? await admin.from("sent_emails").delete().eq("email", targetEmail) : { error: null };
+      if (sentIdError || sentMailError) return json({ error: "Account deletion stopped because related records could not be removed. Please retry deletion." }, 500);
       const { error } = await admin.auth.admin.deleteUser(user_id);
       if (error && !/not.?found/i.test(error.message)) return json({ error: error.message }, 400);
       const { data: still } = await admin.auth.admin.getUserById(user_id);
