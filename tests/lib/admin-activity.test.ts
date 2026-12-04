@@ -1,5 +1,23 @@
 import { test, expect } from "bun:test";
-import { userAccessStatus } from "../../src/lib/admin-activity";
+import { formatActivityDuration, userAccessStatus } from "../../src/lib/admin-activity";
+
+test("usage of at least one minute starts with minutes without fractional seconds", () => {
+  expect(formatActivityDuration(60)).toBe("1 min");
+  expect(formatActivityDuration(125.987)).toBe("2 min 5 sec");
+  expect(formatActivityDuration(3600)).toBe("60 min");
+});
+
+test("usage below one minute shows only whole seconds", () => {
+  expect(formatActivityDuration(59.987)).toBe("59 sec");
+  expect(formatActivityDuration(12.345)).toBe("12 sec");
+  expect(formatActivityDuration(0.5)).toBe("1 sec");
+});
+
+test("missing or invalid usage stays unavailable", () => {
+  for (const seconds of [null, undefined, 0, -1, NaN, Infinity]) {
+    expect(formatActivityDuration(seconds)).toBe("—");
+  }
+});
 
 const now = new Date("2026-10-30T01:21:00Z");
 const noPortal = {

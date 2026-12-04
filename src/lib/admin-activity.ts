@@ -1,5 +1,15 @@
 export type ActivityPreset = "today" | "all" | "7" | "10" | "custom";
 
+/** Recorded durations are seconds; hide fractional precision in the audit display. */
+export function formatActivityDuration(seconds: number | null | undefined): string {
+  if (seconds == null || !Number.isFinite(seconds) || seconds <= 0) return "—";
+  const wholeSeconds = Math.max(1, Math.floor(seconds));
+  if (wholeSeconds < 60) return `${wholeSeconds} sec`;
+  const minutes = Math.floor(wholeSeconds / 60);
+  const remainder = wholeSeconds % 60;
+  return `${minutes} min${remainder ? ` ${remainder} sec` : ""}`;
+}
+
 export function activityInRange(timestamp: string | null | undefined, preset: ActivityPreset, from: string, to: string, now = new Date()): boolean {
   if (preset === "all") return true;
   if (!timestamp) return false;

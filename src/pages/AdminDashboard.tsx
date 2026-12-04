@@ -5,7 +5,7 @@ import { portalLinkStatus } from "@/lib/portal-link-expiry";
 import { ActivityMap } from "@/components/admin/ActivityMap";
 import type React from "react";
 import { type ComponentProps, useEffect, useMemo, useRef, useState } from "react";
-import { activityInRange, matchesPortalFilter, summarizePortalTime, userAccessStatus, type ActivityPreset, type PortalFilter } from "@/lib/admin-activity";
+import { activityInRange, formatActivityDuration as formatDuration, matchesPortalFilter, summarizePortalTime, userAccessStatus, type ActivityPreset, type PortalFilter } from "@/lib/admin-activity";
 import { investorRoleChange, materialRoles } from "@/lib/portal-access-policy";
 import { deleteSelectedAccounts, removeSelectedAccess } from "@/lib/bulk-access";
 import { PORTAL_SIGN_IN_URL } from "@/lib/portal-sign-in";
@@ -1682,13 +1682,6 @@ export default function AdminDashboard() {
     }
     toast({ title: "Inquiry deleted" });
     await load();
-  };
-
-  const formatDuration = (s: number | null | undefined) => {
-    if (!s) return "—";
-    const m = Math.floor(s / 60);
-    const sec = s % 60;
-    return `${m}m ${sec}s`;
   };
 
   const formatCompact = (iso: string | null | undefined) => {
