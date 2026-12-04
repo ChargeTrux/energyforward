@@ -226,14 +226,14 @@ export function welcomeEmail(args: {
       : `the <strong style="color:${PEARL};">${escapeHtml(portals.slice(0, -1).join(", "))} and ${escapeHtml(portals[portals.length - 1])} Portals</strong>`;
   const contactUrl = "https://energyforward.com/contact";
   const lower = portals.map((p) => p.toLowerCase());
-  const folders = (args.investorProfiles ?? []).map((p) => p.name).filter(Boolean);
+  const hasDocuments = (args.investorProfiles ?? []).length > 0;
   const items: { title: string; text: string }[] = [];
   if (lower.some((p) => p.includes("project"))) items.push({ title: "Project 3D Demo", text: "A 3D animated simulation of one 24-hour period of the EnergyForward loop, following energy from the solar project through the EnergyHub and EnergyPort to the customer's vehicles. A guided tour walks you through the full day in a few minutes, so you can see how the whole system fits together before reading anything else." });
   if (lower.some((p) => p.includes("video"))) items.push({ title: "Videos", text: `Short video overviews of the EnergyForward business, from the introduction of the company through each part of the model. These are built to bring a new reader, whether ${audience === "customer" ? "a customer or a member of a customer's team" : "an investor or a member of an investor's team"}, up to speed on EnergyForward quickly. They make the written materials in the data room easier to work through.` });
-  if (folders.length) items.push({ title: "Documents (Data Room)", text: `You have been granted access to the following folder(s): <strong style="color:${PEARL};">${folders.map(escapeHtml).join(", ")}</strong>. The data room holds narrative documents, memos, financial models and other due diligence materials.` });
+  if (hasDocuments) items.push({ title: "Documents (Data Room)", text: "You have been granted access to documents in the data room. The data room holds narrative documents, memos, financial models and other due diligence materials." });
   const itemsHtml = items.length
     ? `<p style="margin:0 0 8px;"><strong style="color:${PEARL};">Your ${audience} access includes:</strong></p>
-      ${items.map((it, i) => `<p style="margin:0 0 14px;"><strong style="color:${AMBER};">${i + 1}. ${it.title}</strong><br/>${it.title === "Documents (Data Room)" ? it.text : escapeHtml(it.text)}</p>`).join("")}
+      ${items.map((it, i) => `<p style="margin:0 0 14px;"><strong style="color:${AMBER};">${i + 1}. ${it.title}</strong><br/>${escapeHtml(it.text)}</p>`).join("")}
       ${items.length > 1 ? `<p style="margin:0 0 14px;"><strong style="color:${PEARL};">Suggested viewing order</strong><br/>We suggest working through your materials in the order they are listed above. Each item builds on the one before it and makes the next easier to understand.</p>` : ""}`
     : `<div style="margin:6px 0 16px;">${portalsHtml}</div>`;
   void portalSentence;
