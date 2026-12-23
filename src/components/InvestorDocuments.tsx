@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Download } from "lucide-react";
-import { downloadBlob, isPdf, isSpreadsheet, pdfFilename, spreadsheetFilename } from "@/lib/document-download";
+import { documentDownloadFilename, downloadBlob, isDownloadDocument, isPdf, pdfFilename } from "@/lib/document-download";
 import { checkDocumentAccess, clearDocumentCache, fetchBlob, preloadDocs } from "@/lib/document-cache";
 import { supabase } from "@/integrations/supabase/client";
 import { usePortalUser as useAuth } from "@/components/admin/UserPreviewBoundary";
@@ -13,6 +13,7 @@ import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { ZoomFrame } from "@/components/ZoomFrame";
 import { DocsTree, type DocFile } from "@/components/DocsTree";
 import { DownloadStatus, type DownloadStatusValue } from "@/components/DownloadStatus";
+import { DocumentDownloadCard } from "@/components/DocumentDownloadCard";
 
 const teal = "var(--ef-teal)";
 const amber = "var(--ef-amber)";
@@ -40,6 +41,7 @@ export function InvestorDocuments() {
   const [progress, setProgress] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [download, setDownload] = useState<{ blob: Blob; name: string } | null>(null);
+  const [pendingDownload, setPendingDownload] = useState<string | null>(null);
   const [downloadStatus, setDownloadStatus] = useState<DownloadStatusValue | null>(null);
   const openSeq = useRef(0);
   const urlRef = useRef<string | null>(null);
@@ -54,24 +56,25 @@ export function InvestorDocuments() {
 
   const openFile = useCallback(async (profileId: string, f: DocFile) => {
     const run = ++openSeq.current;
-    const spreadsheet = isSpreadsheet(f);
-    const filename = spreadsheet ? spreadsheetFilename(f.name) : f.name;
+    const downloadable = isDownloadDocument(f);
+    const filename = downloadable ? documentDownloadFilename(f) : f.name;
     activeProfile.current = profileId;
     setActiveFileId(f.id);
     setHtmlDoc(null);
     setPreview(null);
     setDownload(null);
+    setPendingDownload(downloadable ? filename : null);
     setError(null);
-    setProgress(spreadsheet ? `Downloading ${filename}…` : null);
+    setProgress(downloadable ? `Downloading ${filename}…` : null);
     setNotice(null);
-    setDownloadStatus(spreadsheet ? { name: filename, phase: "downloading" } : null);
+    setDownloadStatus(downloadable ? { name: filename, phase: "downloading" } : null);
     revoke();
     if (user && !isUserPreview) { notifyActivity("document", f.id, f.name); void supabase.from("content_views").insert({ user_id: user.id, content_type: "document", item_id: f.id, item_name: f.name }); }
     setLoading(true);
     try {
       const blob = await fetchBlob(profileId, f, (mb, percent) => {
-        if (run === openSeq.current) setProgress(`${spreadsheet ? "Downloading" : "Opening"} ${filename}… ${mb.toFixed(1)} MB`);
-        if (spreadsheet && run === openSeq.current) setDownloadStatus((status) => status ? { ...status, percent, detail: `${mb.toFixed(1)} MB received` } : null);
+        if (run === openSeq.current) setProgress(`${downloadable ? "Downloading" : "Opening"} ${filename}… ${mb.toFixed(1)} MB`);
+        if (downloadable && run === openSeq.current) setDownloadStatus((status) => status ? { ...status, percent, detail: `${mb.toFixed(1)} MB received` } : null);
       });
       if (run !== openSeq.current) return;
       const mime = blob.type || f.mimeType;
@@ -80,11 +83,12 @@ export function InvestorDocuments() {
         setPreview({ name: f.name, url: "", mime: "text/html" });
         return;
       }
-      if (spreadsheet) {
-        setDownload({ blob, name: filename });
-        downloadBlob(blob, filename);
-        setNotice(`Download started: ${filename}`);
-        setDownloadStatus((status) => status ? { name: filename, phase: "started" } : null);
+      if (downloadable || isDownloadDocument({ name: f.name, mimeType: mime })) {
+        const downloadName = documentDownloadFilename({ name: f.name, mimeType: mime });
+        setDownload({ blob, name: downloadName });
+        downloadBlob(blob, downloadName);
+        setNotice(`Download started: ${downloadName}`);
+        setDownloadStatus({ name: downloadName, phase: "started" });
         return;
       }
       const u = URL.createObjectURL(blob);
@@ -95,10 +99,10 @@ export function InvestorDocuments() {
       if (run === openSeq.current) {
         setNotice(null);
         setError(e instanceof Error && e.message ? e.message : "Could not open this document.");
-        if (spreadsheet) setDownloadStatus((status) => status ? { name: filename, phase: "error", detail: e instanceof Error ? e.message : "Please try again." } : null);
+        if (downloadable) setDownloadStatus((status) => status ? { name: filename, phase: "error", detail: e instanceof Error ? e.message : "Please try again." } : null);
       }
     } finally {
-      if (run === openSeq.current) { setLoading(false); setProgress(null); }
+      if (run === openSeq.current) { setLoading(false); setProgress(null); setPendingDownload(null); }
     }
   }, [user, revoke]);
 
@@ -109,6 +113,7 @@ export function InvestorDocuments() {
     setPreview(null); setHtmlDoc(null); setDownload(null); setMax(false);
     setActiveFileId(null); setLoading(false); setProgress(null); setNotice(null);
     setDownloadStatus(null);
+    setPendingDownload(null);
   }, [revoke]);
   useLiveRefresh(async () => {
     if (!activeProfile.current || !activeFileId) return;
@@ -199,10 +204,13 @@ export function InvestorDocuments() {
               </ZoomFrame>
             </div>
           </>
+        ) : download || (loading && pendingDownload) ? (
+          <div style={{ margin: "auto", padding: 24, width: "100%" }}>
+            <DocumentDownloadCard name={download?.name ?? pendingDownload ?? "Document"} loading={loading} onDownloadAgain={download ? () => downloadBlob(download.blob, download.name) : undefined} />
+          </div>
         ) : (
           <div style={{ margin: "auto", textAlign: "center", maxWidth: 440, padding: 24 }}>
             <div style={{ ...label, color: amber, marginBottom: 8 }}>{loading ? (progress ?? "Opening…") : notice ?? "View only"}</div>
-            {download && <Button variant="secondary" onClick={() => downloadBlob(download.blob, download.name)}><Download size={16} />Download again</Button>}
 
           </div>
         )}

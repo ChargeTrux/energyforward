@@ -6,6 +6,16 @@ export function spreadsheetFilename(name: string) {
   return /\.(xlsx|xlsm|xls|csv)$/i.test(name) ? name : `${name}.xlsx`;
 }
 
+export function isDownloadDocument(file: { name: string; mimeType: string }) {
+  return isSpreadsheet(file) || /msword|wordprocessingml/i.test(file.mimeType) || /\.(doc|docx)$/i.test(file.name);
+}
+
+export function documentDownloadFilename(file: { name: string; mimeType: string }) {
+  if (isSpreadsheet(file)) return spreadsheetFilename(file.name);
+  if (/\.(doc|docx)$/i.test(file.name)) return file.name;
+  return `${file.name}${/wordprocessingml/i.test(file.mimeType) ? ".docx" : ".doc"}`;
+}
+
 /** Only PDFs get the viewer's Download button; other viewed documents stay view-only. */
 export function isPdf(file: { name: string; mimeType: string }) {
   return /pdf/i.test(file.mimeType) || /\.pdf$/i.test(file.name);

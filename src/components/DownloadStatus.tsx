@@ -23,14 +23,14 @@ export function DownloadStatus({ status, onClose }: { status: DownloadStatusValu
       <DialogContent className="download-status-popup">
         {status && <>
           {status.phase === "error" ? <CircleAlert aria-hidden className="download-status-icon h-8 w-8" /> :
-            <div className="download-status-ring" role="progressbar" aria-label="Excel file download" aria-valuemin={0} aria-valuemax={100} aria-valuenow={determinate ? percent : undefined} aria-valuetext={determinate ? `${percent}%` : "Preparing file"}>
+            <div className="download-status-ring" role="progressbar" aria-label="File download" aria-valuemin={0} aria-valuemax={100} aria-valuenow={determinate ? percent : undefined} aria-valuetext={determinate ? `${percent}%` : "Preparing file"}>
               <svg viewBox="0 0 100 100" aria-hidden className={!determinate ? "download-status-spinning" : undefined}>
                 <circle className="download-status-track" cx="50" cy="50" r="42" />
                 <circle className="download-status-fill" cx="50" cy="50" r="42" pathLength="100" strokeDasharray={`${determinate ? percent : 24} 100`} transform="rotate(-90 50 50)" />
               </svg>
               <span className="download-status-percent">{determinate ? `${percent}%` : "…"}</span>
             </div>}
-          <DialogTitle>{status.phase === "downloading" ? "Downloading Excel…" : status.phase === "started" ? "Download started" : "Download could not start"}</DialogTitle>
+          <DialogTitle>{status.phase === "downloading" ? "Downloading file…" : status.phase === "started" ? "Download started" : "Download could not start"}</DialogTitle>
           <DialogDescription>{status.name}</DialogDescription>
           <p role="status" aria-live="polite" className="download-status-detail text-sm leading-6 m-0">
             {status.detail ?? (status.phase === "downloading" ? "Preparing your file…" : "Your file has been sent to your browser for saving.")}

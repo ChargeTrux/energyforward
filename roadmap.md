@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Show a persistent download confirmation for Excel and Word files in Documents and direct shared links, with the file name, Downloads-folder guidance and Download again; preserve PDF viewing and existing access/URLs. Fourteen rule tests and eight sample desktop/phone shared-link checks passed; real signed-in Documents check unavailable, preview only.
+
 - [x] Admin additions only (existing links, sign-in and emails untouched): Show only Investor / Customer / Admin tick boxes; per-person record of invitation, welcome and reset emails with their link (reset codes and passwords never saved); time on portal per person and page in the audit. Rule tests pass and email services redeployed; not checked on screen with a signed-in admin, no emails sent; preview only.
 
 - [x] Customer portal mirrors the Investor portal: same story page, menu and material pages under /customer, opened only by people given Customer portal; admin tick boxes for one person and in bulk; customer-worded invitation and reset emails from the customer address. Eleven routing/email tests and sample computer checks passed; real sign-in and email delivery unverified with external authentication; preview only.

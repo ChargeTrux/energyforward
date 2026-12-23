@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { documentsToPreload, isPdf, isSpreadsheet, pdfFilename, spreadsheetFilename } from "../../src/lib/document-download";
+import { documentDownloadFilename, documentsToPreload, isDownloadDocument, isPdf, isSpreadsheet, pdfFilename, spreadsheetFilename } from "../../src/lib/document-download";
 
 describe("Excel download selection", () => {
   test("Excel files download regardless of MIME metadata", () => {
@@ -36,5 +36,29 @@ describe("PDF download button", () => {
   test("downloaded PDFs keep or gain a .pdf name", () => {
     expect(pdfFilename("Overview.PDF")).toBe("Overview.PDF");
     expect(pdfFilename("Investor memo")).toBe("Investor memo.pdf");
+  });
+});
+
+describe("Excel and Word download confirmations", () => {
+  test("Excel and Word files download rather than opening a blank viewer", () => {
+    for (const name of ["Model.xlsx", "Memo.doc", "Memo.DOCX"]) {
+      expect(isDownloadDocument({ name, mimeType: "application/octet-stream" })).toBe(true);
+    }
+    expect(isDownloadDocument({ name: "Memo", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" })).toBe(true);
+    expect(isDownloadDocument({ name: "Model", mimeType: "application/vnd.google-apps.spreadsheet" })).toBe(true);
+  });
+  test("PDFs and other viewable materials do not auto-download", () => {
+    for (const file of [
+      { name: "Overview.pdf", mimeType: "application/pdf" },
+      { name: "Memo", mimeType: "application/pdf" },
+      { name: "Tour.html", mimeType: "text/html" },
+      { name: "Photo.png", mimeType: "image/png" },
+    ]) expect(isDownloadDocument(file)).toBe(false);
+  });
+  test("download names retain extensions and label extensionless Word files", () => {
+    expect(documentDownloadFilename({ name: "Memo.doc", mimeType: "application/msword" })).toBe("Memo.doc");
+    expect(documentDownloadFilename({ name: "Memo", mimeType: "application/msword" })).toBe("Memo.doc");
+    expect(documentDownloadFilename({ name: "Memo", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" })).toBe("Memo.docx");
+    expect(documentDownloadFilename({ name: "Model", mimeType: "application/vnd.google-apps.spreadsheet" })).toBe("Model.xlsx");
   });
 });

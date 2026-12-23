@@ -3,8 +3,9 @@ import { Link, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { PortalNav } from "@/components/PortalNav";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
-import { downloadBlob, isSpreadsheet, spreadsheetFilename } from "@/lib/document-download";
+import { documentDownloadFilename, downloadBlob, isDownloadDocument } from "@/lib/document-download";
 import { DownloadStatus, type DownloadStatusValue } from "@/components/DownloadStatus";
+import { DocumentDownloadCard } from "@/components/DocumentDownloadCard";
 import { readDownload } from "@/lib/download-progress";
 
 const teal = "var(--ef-teal)";
@@ -61,7 +62,7 @@ export default function SharePage() {
     let url: string | null = null;
     let cancelled = false;
     setLoading(true);
-    setDownloadStatus(isSpreadsheet({ name: open.name, mimeType: "" }) ? { name: spreadsheetFilename(open.name), phase: "downloading" } : null);
+    setDownloadStatus(isDownloadDocument({ name: open.name, mimeType: "" }) ? { name: documentDownloadFilename({ name: open.name, mimeType: blobType }), phase: "downloading" } : null);
     fetch(contentUrl(open.ticket)).then(async (r) => {
       if (!r.ok) { const b = await r.json().catch(() => ({})); throw new Error(b.error ?? "Could not open this item."); }
       // The server may relabel HTML as plain text, so trust the item type / file name too.
@@ -71,13 +72,17 @@ export default function SharePage() {
         : /\.pdf$/.test(n) ? "application/pdf"
         : /\.(png|jpe?g|gif|webp)$/.test(n) ? `image/${n.split(".").pop()?.replace("jpg", "jpeg") ?? "png"}`
         : hdr;
+      const file = { name: open.name, mimeType: type };
+      if (!cancelled) setBlobType(type);
+      if (isDownloadDocument(file)) setDownloadStatus({ name: documentDownloadFilename(file), phase: "downloading" });
       const blob = await readDownload(r, ({ received, percent }) => {
         if (!cancelled) setDownloadStatus(status => status ? { ...status, percent, detail: `${(received / 1048576).toFixed(1)} MB received` } : null);
       });
       if (cancelled) return;
-      if (isSpreadsheet({ name: open.name, mimeType: `${type} ${blob.type}` })) {
-        downloadBlob(blob, spreadsheetFilename(open.name));
-        setDownloadStatus((status) => status ? { name: spreadsheetFilename(open.name), phase: "started" } : null);
+      if (isDownloadDocument({ name: open.name, mimeType: `${type} ${blob.type}` })) {
+        const filename = documentDownloadFilename({ name: open.name, mimeType: type || blob.type });
+        downloadBlob(blob, filename);
+        setDownloadStatus({ name: filename, phase: "started" });
       }
       url = URL.createObjectURL(new Blob([blob], { type: type || blob.type }));
       setBlobType(type || blob.type);
@@ -107,8 +112,8 @@ export default function SharePage() {
       .finally(() => setBusy(false));
   }, [autoTried, open, info, sessionEmail, slug]);
 
-  const spreadsheet = open?.type === "document" && isSpreadsheet({ name: open.name, mimeType: blobType });
-  const viewable = !spreadsheet && (blobType.startsWith("text/html") || blobType.includes("pdf") || blobType.startsWith("image/") || blobType.startsWith("text/"));
+  const downloadable = open?.type === "document" && isDownloadDocument({ name: open.name, mimeType: blobType });
+  const viewable = !downloadable && (blobType.startsWith("text/html") || blobType.includes("pdf") || blobType.startsWith("image/") || blobType.startsWith("text/"));
 
   return (
     <div style={{ minHeight: "100vh", background: teal, color: pearl, fontFamily: "'General Sans', Arial, sans-serif", display: "flex", flexDirection: "column" }}>
@@ -168,10 +173,15 @@ export default function SharePage() {
             {open.type === "video" ? (
               <video src={contentUrl(open.ticket)} controls autoPlay playsInline controlsList="nodownload"
                 style={{ width: "100%", maxHeight: "75vh", background: "#000", borderRadius: 10 }} />
+            ) : downloadable && (loading || blobUrl) ? (
+              <DocumentDownloadCard name={documentDownloadFilename({ name: open.name, mimeType: blobType })} loading={loading} onDownloadAgain={blobUrl ? () => {
+                const link = document.createElement("a");
+                link.href = blobUrl;
+                link.download = documentDownloadFilename({ name: open.name, mimeType: blobType });
+                document.body.appendChild(link); link.click(); link.remove();
+              } : undefined} />
             ) : loading ? (
-              <p style={{ textAlign: "center", opacity: 0.8 }}>{isSpreadsheet({ name: open.name, mimeType: "" }) ? "Downloading…" : "Loading…"}</p>
-            ) : blobUrl && spreadsheet ? (
-              <p style={{ textAlign: "center" }}>Download started. <a href={blobUrl} download={spreadsheetFilename(open.name)} style={{ color: amber, fontWeight: 700 }}>Download again</a></p>
+              <p style={{ textAlign: "center", opacity: 0.8 }}>Loading…</p>
             ) : blobUrl && viewable ? (
               <iframe title={open.name} src={blobUrl} sandbox={blobType.startsWith("text/html") ? "allow-scripts allow-pointer-lock" : undefined}
                 style={{ width: "100%", flex: 1, minHeight: "75vh", border: "none", borderRadius: 10, background: "#fff" }} />
